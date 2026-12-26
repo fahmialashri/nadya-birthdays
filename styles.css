@@ -1080,32 +1080,29 @@ body.scanlines-off .scanlines::after {
 .memory-controls-col {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  justify-content: center;
+  gap: 16px;
   min-width: 0;
+  height: 100%;
 }
 
-.memory-info-box {
-  border: 1px solid var(--green);
-  background-color: rgba(0, 255, 65, 0.03);
-  padding: 12px;
+.memory-caption-block {
   display: flex;
   flex-direction: column;
   gap: 6px;
 }
 
-.memory-info-title {
-  font-size: 11px;
+.memory-heading {
+  font-size: 16px;
   font-weight: 600;
-  letter-spacing: 0.1em;
+  letter-spacing: 0.12em;
   color: var(--green);
-  margin-bottom: 4px;
 }
 
-.memory-info-line {
-  font-size: 11px;
+.memory-subtext {
+  font-size: 12px;
+  color: var(--green-75);
   line-height: 1.5;
-  color: var(--green-80);
-  word-break: break-word;
 }
 
 .memory-action-buttons {
@@ -1122,14 +1119,10 @@ body.scanlines-off .scanlines::after {
   letter-spacing: 0.1em;
 }
 
-.memory-hint-lines {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.memory-hint-lines .panel-footer {
-  margin-top: 0;
+.memory-saved-note {
+  font-size: 11px;
+  color: var(--green-80);
+  letter-spacing: 0.06em;
 }
 
 /* Post Run Logs */

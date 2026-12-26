@@ -33,24 +33,21 @@
           <div class="card-header-left">
             <span class="card-title">&gt;_ TERMINAL_SESSION</span>
           </div>
-          <span class="meta-text">AUTH_REQ</span>
         </div>
 
         <div class="boot-status-box">
           <div class="boot-typing-line">
             <span id="boot-typewriter"></span><span class="cursor-block" aria-hidden="true">&nbsp;</span>
           </div>
-          <div class="sub-comment">// awaiting user authorization &amp; age_param...</div>
         </div>
 
         <!-- Dynamic Age Input Box for Nadya -->
         <div class="age-input-box" id="age-input-box">
           <div class="age-input-header">
             <label for="input-age" class="age-prompt-label">&gt; INPUT_BIRTHDAY_AGE</label>
-            <span class="meta-text">RANGE: 1-99</span>
           </div>
           <div class="age-input-row">
-            <span class="age-prefix" aria-hidden="true">AGE_VAL =</span>
+            <span class="age-prefix" aria-hidden="true">AGE =</span>
             <input
               type="number"
               id="input-age"
@@ -65,12 +62,11 @@
             <span class="age-suffix">YEARS_OLD</span>
           </div>
           <div id="age-input-hint" class="sub-comment">// ketik angka ulang tahunmu sendiri ya, Nadya.</div>
-          <div id="age-input-error" class="age-error hidden" role="alert">ERR&gt; AGE_PARAM_REQUIRED // ketik angka ulang tahunmu dulu (1-99)</div>
+          <div id="age-input-error" class="age-error hidden" role="alert">isi angka ulang tahunmu dulu ya (1-99)</div>
         </div>
 
         <button type="button" id="btn-run-system" class="btn-interactive btn-run-primary">
           <div class="btn-run-label" id="btn-run-label">[ RUN NADYA.v?.? ? ]</div>
-          <div class="btn-run-sub">// click_to_execute // audio_boot_if_available</div>
         </button>
 
         <div class="boot-footer-meta">
@@ -85,7 +81,6 @@
           <div class="card-header-left">
             <span class="card-title">&gt;_ DATA_STREAM :: ACTIVE</span>
           </div>
-          <span class="meta-text" id="decrypt-stream-tag">RX/TX: LIVE</span>
         </div>
 
         <div class="hex-stream-wrap">
@@ -107,8 +102,8 @@
             <div id="decrypt-bar" class="progress-fill" style="width: 0%"></div>
           </div>
 
-          <div id="decrypt-ascii" class="decrypt-ascii">[░░░░░░░░░░] // checksum: RUN // entropy: HIGH</div>
-          <div id="decrypt-complete-msg" class="decrypt-complete-msg hidden">DECRYPT_COMPLETE :: UNLOCKING_RENDER_PIPELINE...</div>
+          <div id="decrypt-ascii" class="decrypt-ascii">[░░░░░░░░░░]</div>
+          <div id="decrypt-complete-msg" class="decrypt-complete-msg hidden">DECRYPT_COMPLETE</div>
         </div>
       </section>
 
@@ -124,27 +119,22 @@
           <div class="panel status-banner">
             <div class="status-banner-top">
               <div class="card-header-left">
-                <span class="card-title">SYSTEM_STATUS_LOGS</span>
+                <span class="card-title">SYSTEM_STATUS</span>
               </div>
               <div class="status-badges">
                 <span class="status-badge">STATUS: ONLINE</span>
                 <span class="status-badge" id="status-ver-label">VER: 2.0</span>
                 <button type="button" id="btn-edit-age" class="btn-interactive btn-chip" title="Ubah angka ulang tahun">EDIT_AGE</button>
-                <button type="button" id="btn-jump-memory" class="btn-interactive btn-chip" title="Loncat ke section simpan kartu kenangan">MEMORY_CARD</button>
+                <button type="button" id="btn-jump-memory" class="btn-interactive btn-chip" title="Ke kartu polaroid">POLAROID</button>
               </div>
             </div>
 
             <!-- Inline Age Editor -->
             <div id="inline-age-editor" class="inline-age-editor hidden">
-              <label for="input-age-inline" class="meta-text">&gt; SET_NEW_AGE (1-99):</label>
+              <label for="input-age-inline" class="meta-text">&gt; SET_AGE:</label>
               <input type="number" id="input-age-inline" class="inline-age-input" inputmode="numeric" min="1" max="99" />
               <button type="button" id="btn-apply-age" class="btn-interactive btn-chip">APPLY</button>
               <button type="button" id="btn-cancel-age" class="btn-subtle">[CANCEL]</button>
-            </div>
-
-            <div class="status-sublines">
-              <p class="sub-line-1">// UI_MODE: DASHBOARD_GRID // INTERACTION: ENABLED</p>
-              <p class="sub-line-2">// Tap glowing elements to interact</p>
             </div>
           </div>
 
@@ -173,11 +163,6 @@
                   <span class="reticle reticle-tr" aria-hidden="true"></span>
                   <span class="reticle reticle-bl" aria-hidden="true"></span>
                   <span class="reticle reticle-br" aria-hidden="true"></span>
-                  <input type="file" id="portrait-file-input" accept="image/*" class="sr-only" aria-label="Ganti foto portrait" />
-                </div>
-                <div class="panel-footer-row">
-                  <span id="portrait-footer-text" class="panel-footer">// tap SCAN_REVEAL // scan_state=LOCKED</span>
-                  <button type="button" id="btn-swap-photo" class="btn-subtle" title="Ganti foto dengan file lokalmu">[UPLOAD]</button>
                 </div>
               </div>
             </article>
@@ -202,7 +187,7 @@
 
                 <pre id="message-output" class="message-pre" aria-live="polite"></pre>
 
-                <div class="panel-footer message-commit" id="message-commit">/* commit: nadya_birthday // build: stable // mode: celebration */</div>
+                <div class="panel-footer message-commit" id="message-commit">/* commit: nadya_birthday // mode: celebration */</div>
               </div>
             </article>
 
@@ -263,8 +248,6 @@
                     </div>
                     <div id="wish-sealed-msg" class="wish-sealed-msg hidden"></div>
                   </div>
-
-                  <div id="cake-footer-text" class="panel-footer">// tap IGNITE // candles=OFF</div>
                 </div>
               </article>
 
@@ -274,48 +257,33 @@
                   <div class="card-header-left">
                     <span class="panel-title">AUDIO_WAVEFORM</span>
                   </div>
-                  <button type="button" id="btn-audio-toggle" class="btn-subtle" title="Toggle birthday synth audio">realtime</button>
+                  <button type="button" id="btn-audio-toggle" class="btn-subtle" title="Toggle birthday synth audio">PLAYING</button>
                 </div>
 
                 <div class="panel-body">
                   <canvas id="waveform-canvas" class="waveform-canvas" width="320" height="80" aria-label="Realtime audio waveform"></canvas>
-                  <div class="waveform-meta">
-                    <span>FFT=2048</span>
-                    <span>SMOOTH=0.8</span>
-                    <span id="audio-sync-status">SYNC=ACTIVE</span>
-                  </div>
                 </div>
               </article>
             </div>
           </div>
 
-          <!-- Dedicated Full-Width Section: MEMORY_CARD :: ARCHIVE -->
+          <!-- Dedicated Full-Width Section: MEMORY_CARD :: POLAROID -->
           <article id="section-memory-card" class="panel memory-section">
             <div class="panel-header">
-              <div class="panel-title-group">
-                <span class="panel-title">MEMORY_CARD :: POLAROID</span>
-                <span class="meta-text" id="memory-spec-tag">POLAROID // 1080x1350 // PNG</span>
-              </div>
-              <div class="panel-controls">
-                <button type="button" id="btn-refresh-memory" class="btn-interactive btn-chip">REFRESH_CARD</button>
-              </div>
+              <span class="panel-title">MEMORY_CARD :: POLAROID</span>
             </div>
 
             <div class="panel-body memory-grid">
-              <!-- Live Rendered PNG Card (can be downloaded OR long-pressed directly on mobile) -->
+              <!-- Live Rendered Polaroid PNG -->
               <div class="memory-card-frame">
-                <img id="memory-card-img" class="memory-card-img" alt="Kartu kenangan ulang tahun Nadya" />
+                <img id="memory-card-img" class="memory-card-img" alt="Kartu polaroid ulang tahun Nadya" />
               </div>
 
-              <!-- Controls & Telemetry -->
+              <!-- Clean Minimal Save Controls -->
               <div class="memory-controls-col">
-                <div class="memory-info-box">
-                  <p class="memory-info-title">&gt; EXPORT_SNAPSHOT_PROTOCOL</p>
-                  <p class="memory-info-line" id="memory-info-file">FILE&gt; nadya-birthday-memory.png</p>
-                  <p class="memory-info-line" id="memory-info-age">AGE&gt; --</p>
-                  <p class="memory-info-line" id="memory-info-candles">CANDLES&gt; OFF</p>
-                  <p class="memory-info-line" id="memory-info-wish">WISH&gt; NOT_SEALED</p>
-                  <p class="memory-info-line" id="memory-status-line">STATUS&gt; READY_TO_SAVE</p>
+                <div class="memory-caption-block">
+                  <h2 id="memory-heading" class="memory-heading">HAPPY BIRTHDAY, NADYA</h2>
+                  <p class="memory-subtext">Simpan polaroid kenangan ini.</p>
                 </div>
 
                 <div class="memory-action-buttons">
@@ -323,10 +291,7 @@
                   <button type="button" id="btn-share-memory" class="btn-interactive btn-chip btn-full hidden">[ SHARE / SAVE_TO_GALLERY ]</button>
                 </div>
 
-                <div class="memory-hint-lines">
-                  <p class="panel-footer">// kartu otomatis update saat umur, foto, lilin, atau wish berubah</p>
-                  <p class="panel-footer">// klik [ SAVE_MEMORY.PNG ] atau tekan lama gambar di samping untuk simpan di HP</p>
-                </div>
+                <p id="memory-status-line" class="memory-saved-note hidden"></p>
               </div>
             </div>
           </article>
@@ -339,7 +304,6 @@
             </div>
 
             <div id="logs-body" class="panel-body logs-body">
-              <p class="log-line">LOG&gt; memory_dump: SUCCESS</p>
               <p class="log-line">LOG&gt; star_luminosity: MAX_BRIGHTNESS</p>
               <p class="log-line" id="log-new-age">LOG&gt; new_age: ??</p>
               <p class="log-line">LOG&gt; reminder: "take breaks, drink water, keep shining"</p>
