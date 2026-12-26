@@ -130,7 +130,7 @@
                 <span class="status-badge">STATUS: ONLINE</span>
                 <span class="status-badge" id="status-ver-label">VER: 2.0</span>
                 <button type="button" id="btn-edit-age" class="btn-interactive btn-chip" title="Ubah angka ulang tahun">EDIT_AGE</button>
-                <button type="button" id="btn-save-memory" class="btn-interactive btn-chip" title="Simpan kartu kenangan PNG">SAVE_MEMORY.PNG</button>
+                <button type="button" id="btn-jump-memory" class="btn-interactive btn-chip" title="Loncat ke section simpan kartu kenangan">MEMORY_CARD</button>
               </div>
             </div>
 
@@ -177,10 +177,7 @@
                 </div>
                 <div class="panel-footer-row">
                   <span id="portrait-footer-text" class="panel-footer">// tap SCAN_REVEAL // scan_state=LOCKED</span>
-                  <div class="inline-actions">
-                    <button type="button" id="btn-swap-photo" class="btn-subtle" title="Ganti foto dengan file lokalmu">[UPLOAD]</button>
-                    <button type="button" id="btn-save-memory-alt" class="btn-subtle" title="Simpan kartu kenangan">[SAVE_CARD]</button>
-                  </div>
+                  <button type="button" id="btn-swap-photo" class="btn-subtle" title="Ganti foto dengan file lokalmu">[UPLOAD]</button>
                 </div>
               </div>
             </article>
@@ -292,6 +289,48 @@
             </div>
           </div>
 
+          <!-- Dedicated Full-Width Section: MEMORY_CARD :: ARCHIVE -->
+          <article id="section-memory-card" class="panel memory-section">
+            <div class="panel-header">
+              <div class="panel-title-group">
+                <span class="panel-title">MEMORY_CARD :: ARCHIVE</span>
+                <span class="meta-text" id="memory-spec-tag">RES=1080x1350 // PNG</span>
+              </div>
+              <div class="panel-controls">
+                <button type="button" id="btn-refresh-memory" class="btn-interactive btn-chip">REFRESH_CARD</button>
+              </div>
+            </div>
+
+            <div class="panel-body memory-grid">
+              <!-- Live Rendered PNG Card (can be downloaded OR long-pressed directly on mobile) -->
+              <div class="memory-card-frame">
+                <img id="memory-card-img" class="memory-card-img" alt="Kartu kenangan ulang tahun Nadya" />
+              </div>
+
+              <!-- Controls & Telemetry -->
+              <div class="memory-controls-col">
+                <div class="memory-info-box">
+                  <p class="memory-info-title">&gt; EXPORT_SNAPSHOT_PROTOCOL</p>
+                  <p class="memory-info-line" id="memory-info-file">FILE&gt; nadya-birthday-memory.png</p>
+                  <p class="memory-info-line" id="memory-info-age">AGE&gt; --</p>
+                  <p class="memory-info-line" id="memory-info-candles">CANDLES&gt; OFF</p>
+                  <p class="memory-info-line" id="memory-info-wish">WISH&gt; NOT_SEALED</p>
+                  <p class="memory-info-line" id="memory-status-line">STATUS&gt; READY_TO_SAVE</p>
+                </div>
+
+                <div class="memory-action-buttons">
+                  <button type="button" id="btn-download-memory" class="btn-interactive btn-chip btn-full memory-primary-btn">[ SAVE_MEMORY.PNG ]</button>
+                  <button type="button" id="btn-share-memory" class="btn-interactive btn-chip btn-full hidden">[ SHARE / SAVE_TO_GALLERY ]</button>
+                </div>
+
+                <div class="memory-hint-lines">
+                  <p class="panel-footer">// kartu otomatis update saat umur, foto, lilin, atau wish berubah</p>
+                  <p class="panel-footer">// klik [ SAVE_MEMORY.PNG ] atau tekan lama gambar di samping untuk simpan di HP</p>
+                </div>
+              </div>
+            </div>
+          </article>
+
           <!-- Full-Width Bottom Card: POST_RUN_LOGS -->
           <article class="panel logs-panel">
             <div class="panel-header">
@@ -317,25 +356,6 @@
       </footer>
     </div>
   </main>
-
-  <!-- Memory Card Export Preview Modal (100% Retro Terminal, Zero Icons) -->
-  <div id="memory-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="memory-modal-title">
-    <div class="modal-box scanlines">
-      <div class="panel-header">
-        <span id="memory-modal-title" class="panel-title">MEMORY_CARD :: RENDERED</span>
-        <button type="button" id="btn-close-modal" class="btn-interactive btn-chip">CLOSE</button>
-      </div>
-      <div class="modal-body">
-        <div class="memory-preview-wrap">
-          <img id="memory-preview-img" class="memory-preview-img" alt="Kartu kenangan ulang tahun Nadya" />
-        </div>
-        <div class="modal-actions">
-          <a id="btn-download-memory" class="btn-interactive btn-chip modal-download-btn" download="nadya-birthday-memory.png" href="#">[ DOWNLOAD_PNG ]</a>
-          <span class="meta-text">// 1080x1350 PNG // siap simpan atau share</span>
-        </div>
-      </div>
-    </div>
-  </div>
 
   <script src="./script.js"></script>
 </body>

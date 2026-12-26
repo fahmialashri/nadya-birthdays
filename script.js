@@ -1,4 +1,4 @@
-/* Nadya's Birthday Terminal — Interactive Logic, Blow Candles, Make a Wish & Memory Card PNG Export */
+/* Nadya's Birthday Terminal — Interactive Logic, Blow Candles, Make a Wish & Dedicated Memory Card Section */
 
 (() => {
   'use strict';
@@ -70,8 +70,7 @@
 
   const statusVerLabel = document.getElementById('status-ver-label');
   const btnEditAge = document.getElementById('btn-edit-age');
-  const btnSaveMemory = document.getElementById('btn-save-memory');
-  const btnSaveMemoryAlt = document.getElementById('btn-save-memory-alt');
+  const btnJumpMemory = document.getElementById('btn-jump-memory');
   const inlineAgeEditor = document.getElementById('inline-age-editor');
   const inputAgeInline = document.getElementById('input-age-inline');
   const btnApplyAge = document.getElementById('btn-apply-age');
@@ -112,15 +111,22 @@
   const btnAudioToggle = document.getElementById('btn-audio-toggle');
   const audioSyncStatus = document.getElementById('audio-sync-status');
 
+  // Dedicated Memory Card Section Elements
+  const sectionMemoryCard = document.getElementById('section-memory-card');
+  const memoryCardImg = document.getElementById('memory-card-img');
+  const memoryInfoFile = document.getElementById('memory-info-file');
+  const memoryInfoAge = document.getElementById('memory-info-age');
+  const memoryInfoCandles = document.getElementById('memory-info-candles');
+  const memoryInfoWish = document.getElementById('memory-info-wish');
+  const memoryStatusLine = document.getElementById('memory-status-line');
+  const btnRefreshMemory = document.getElementById('btn-refresh-memory');
+  const btnDownloadMemory = document.getElementById('btn-download-memory');
+  const btnShareMemory = document.getElementById('btn-share-memory');
+
   const btnToggleLogs = document.getElementById('btn-toggle-logs');
   const logsBody = document.getElementById('logs-body');
   const logNewAge = document.getElementById('log-new-age');
   const logWishEntry = document.getElementById('log-wish-entry');
-
-  const memoryModal = document.getElementById('memory-modal');
-  const memoryPreviewImg = document.getElementById('memory-preview-img');
-  const btnDownloadMemory = document.getElementById('btn-download-memory');
-  const btnCloseModal = document.getElementById('btn-close-modal');
 
   // State
   let currentAge = null;
@@ -129,11 +135,17 @@
   let messageTimer = null;
   let candleState = 'OFF'; // 'OFF' | 'LIT' | 'BLOWN'
   let flameNodes = [];
-  let candleCoords = [];
   let flameRaf = null;
   let logsExpanded = true;
   let sealedWishText = '';
   let sealedWishHash = '';
+
+  // Memory Card Export State
+  let latestMemoryCanvas = null;
+  let latestMemoryBlob = null;
+  let latestMemoryObjectUrl = null;
+  let latestMemoryDataUrl = '';
+  let latestMemoryFilename = 'nadya-birthday-memory.png';
 
   // Mic Blow State
   let micStream = null;
@@ -142,7 +154,7 @@
   let micRaf = null;
   let micListening = false;
 
-  // Audio Synth State (Web Audio API Happy Birthday Chiptune + AnalyserNode FFT=2048)
+  // Audio Synth State
   let audioCtx = null;
   let analyser = null;
   let masterGain = null;
@@ -231,6 +243,7 @@
 
     buildCandles(age);
     syncCakeUI();
+    renderMemoryCardPreview();
 
     if (retypeMessage) {
       activatePatch(activePatchId);
@@ -362,7 +375,7 @@
     runDecryptionSequence(age);
   });
 
-  /* ---------------- Screen 3: Inline Age Editor ---------------- */
+  /* ---------------- Screen 3: Inline Age Editor & Jump to Memory ---------------- */
   btnEditAge.addEventListener('click', () => {
     inlineAgeEditor.classList.toggle('hidden');
     if (!inlineAgeEditor.classList.contains('hidden')) {
@@ -370,6 +383,13 @@
       inputAgeInline.focus();
       inputAgeInline.select();
     }
+  });
+
+  btnJumpMemory.addEventListener('click', () => {
+    renderMemoryCardPreview();
+    sectionMemoryCard.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    sectionMemoryCard.classList.add('highlight-pulse');
+    setTimeout(() => sectionMemoryCard.classList.remove('highlight-pulse'), 1000);
   });
 
   btnCancelAge.addEventListener('click', () => {
@@ -407,6 +427,7 @@
       portraitImg.classList.remove('state-locked');
       portraitImg.classList.add('state-revealed');
       portraitFooterText.textContent = '// tap SCAN_REVEAL // scan_state=REVEALED';
+      renderMemoryCardPreview();
     }, 260);
 
     setTimeout(() => {
@@ -416,6 +437,12 @@
 
   btnSwapPhoto.addEventListener('click', () => {
     portraitFileInput.click();
+  });
+
+  portraitImg.addEventListener('load', () => {
+    if (currentAge !== null) {
+      renderMemoryCardPreview();
+    }
   });
 
   portraitFileInput.addEventListener('change', (e) => {
@@ -484,7 +511,6 @@
     cakeFlamesGroup.innerHTML = '';
     cakeSmokeGroup.innerHTML = '';
     flameNodes = [];
-    candleCoords = [];
 
     const safeCount = Math.max(1, Math.min(99, count));
     const useTwoRows = safeCount > 12;
@@ -538,7 +564,6 @@
         cakeFlamesGroup.appendChild(flame);
 
         flameNodes.push({ el: flame, phase: Math.random() * Math.PI * 2, speed: 5 + Math.random() * 5, x, yTop });
-        candleCoords.push({ x, yTop, yBottom });
       }
     }
 
@@ -586,37 +611,6 @@
     }, 1650);
   }
 
-  function triggerBlowCandles() {
-    if (candleState !== 'LIT' || currentAge === null) return;
-    stopMicListening();
-
-    btnBlowCandles.disabled = true;
-    btnBlowCandles.textContent = 'BLOWING...';
-
-    // Extinguish flames sequentially left-to-right with rising green smoke
-    const sorted = [...flameNodes].sort((a, b) => a.x - b.x);
-    const totalSpread = 520;
-    const stepMs = sorted.length > 1 ? totalSpread / (sorted.length - 1) : 0;
-
-    sorted.forEach((f, idx) => {
-      setTimeout(() => {
-        f.el.style.display = 'none';
-        spawnSmokeWisp(f.x, f.yTop);
-      }, Math.round(idx * stepMs));
-    });
-
-    setTimeout(() => {
-      candleState = 'BLOWN';
-      btnBlowCandles.disabled = false;
-      btnBlowCandles.textContent = 'BLOW_CANDLES';
-      syncCakeUI();
-      triggerMatrixCelebration();
-      if (!sealedWishText) {
-        inputWish.focus();
-      }
-    }, totalSpread + 120);
-  }
-
   function stopMicListening() {
     micListening = false;
     if (micRaf) {
@@ -633,6 +627,37 @@
     }
     micAnalyser = null;
     btnMicBlow.textContent = '[MIC_BLOW: OFF]';
+  }
+
+  function triggerBlowCandles() {
+    if (candleState !== 'LIT' || currentAge === null) return;
+    stopMicListening();
+
+    btnBlowCandles.disabled = true;
+    btnBlowCandles.textContent = 'BLOWING...';
+
+    const sorted = [...flameNodes].sort((a, b) => a.x - b.x);
+    const totalSpread = 520;
+    const stepMs = sorted.length > 1 ? totalSpread / (sorted.length - 1) : 0;
+
+    sorted.forEach((f, idx) => {
+      setTimeout(() => {
+        f.el.style.display = 'none';
+        spawnSmokeWisp(f.x, f.yTop);
+      }, Math.round(idx * stepMs));
+    });
+
+    setTimeout(() => {
+      candleState = 'BLOWN';
+      btnBlowCandles.disabled = false;
+      btnBlowCandles.textContent = 'BLOW_CANDLES';
+      syncCakeUI();
+      renderMemoryCardPreview();
+      triggerMatrixCelebration();
+      if (!sealedWishText) {
+        inputWish.focus();
+      }
+    }, totalSpread + 120);
   }
 
   async function toggleMicBlow() {
@@ -690,6 +715,7 @@
     if (candleState !== 'OFF' || currentAge === null) return;
     candleState = 'LIT';
     syncCakeUI();
+    renderMemoryCardPreview();
   });
 
   btnBlowCandles.addEventListener('click', triggerBlowCandles);
@@ -699,6 +725,7 @@
     if (currentAge === null) return;
     candleState = 'LIT';
     syncCakeUI();
+    renderMemoryCardPreview();
   });
 
   function lockWish() {
@@ -719,6 +746,7 @@
 
     logWishEntry.textContent = `LOG> wish_sealed: "${sealedWishText}" (${sealedWishHash})`;
     logWishEntry.classList.remove('hidden');
+    renderMemoryCardPreview();
     triggerMatrixCelebration();
   }
 
@@ -800,7 +828,7 @@
     celebrationRaf = requestAnimationFrame(frame);
   }
 
-  /* ---------------- Themed Memory Card PNG Export (1080x1350, Zero Icons) ---------------- */
+  /* ---------------- Dedicated MEMORY_CARD :: ARCHIVE Renderer & Reliable Save ---------------- */
   function wrapCanvasText(ctx, text, maxWidth) {
     const words = text.split(' ');
     const lines = [];
@@ -818,6 +846,52 @@
     return lines;
   }
 
+  function drawMonochromePortrait(targetCtx, imgEl, destX, destY, destW, destH) {
+    if (!imgEl || !imgEl.complete || !imgEl.naturalWidth) {
+      targetCtx.fillStyle = '#111111';
+      targetCtx.fillRect(destX, destY, destW, destH);
+      return;
+    }
+
+    const nw = imgEl.naturalWidth;
+    const nh = imgEl.naturalHeight;
+    const targetRatio = destW / destH;
+    const srcRatio = nw / nh;
+    let sx = 0, sy = 0, sw = nw, sh = nh;
+    if (srcRatio > targetRatio) {
+      sw = nh * targetRatio;
+      sx = (nw - sw) / 2;
+    } else {
+      sh = nw / targetRatio;
+      sy = 0;
+    }
+
+    // Pixel-level monochrome + contrast boost (works 100% on iOS Safari, Android, Desktop)
+    try {
+      const off = document.createElement('canvas');
+      off.width = destW;
+      off.height = destH;
+      const octx = off.getContext('2d');
+      octx.drawImage(imgEl, sx, sy, sw, sh, 0, 0, destW, destH);
+      const imgData = octx.getImageData(0, 0, destW, destH);
+      const data = imgData.data;
+      const contrast = 1.32;
+      for (let i = 0; i < data.length; i += 4) {
+        const lum = 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2];
+        let v = (lum - 128) * contrast + 122;
+        if (v < 0) v = 0;
+        if (v > 255) v = 255;
+        data[i] = v;
+        data[i + 1] = v;
+        data[i + 2] = v;
+      }
+      octx.putImageData(imgData, 0, 0);
+      targetCtx.drawImage(off, destX, destY);
+    } catch (_) {
+      targetCtx.drawImage(imgEl, sx, sy, sw, sh, destX, destY, destW, destH);
+    }
+  }
+
   function drawCardCake(ctx, ox, oy, scale, age, litState) {
     ctx.save();
     ctx.translate(ox, oy);
@@ -825,7 +899,6 @@
     ctx.strokeStyle = '#00ff41';
     ctx.lineJoin = 'round';
 
-    // Plate ellipses
     ctx.lineWidth = 3;
     ctx.beginPath();
     ctx.ellipse(210, 235, 160, 18, 0, 0, Math.PI * 2);
@@ -838,7 +911,6 @@
     ctx.stroke();
     ctx.globalAlpha = 1;
 
-    // Bottom tier
     ctx.lineWidth = 2.5;
     ctx.beginPath();
     ctx.moveTo(85, 145);
@@ -856,7 +928,6 @@
     ctx.stroke();
     ctx.globalAlpha = 1;
 
-    // Top tier
     ctx.lineWidth = 2.5;
     ctx.beginPath();
     ctx.moveTo(125, 95);
@@ -866,7 +937,6 @@
     ctx.closePath();
     ctx.stroke();
 
-    // Frosting wave
     ctx.lineWidth = 2;
     ctx.beginPath();
     ctx.moveTo(125, 110);
@@ -876,7 +946,6 @@
     ctx.bezierCurveTo(280, 98, 292, 116, 295, 110);
     ctx.stroke();
 
-    // Candles
     const safeCount = Math.max(1, Math.min(99, age));
     const useTwo = safeCount > 12;
     const backCount = useTwo ? Math.ceil(safeCount / 2) : safeCount;
@@ -920,11 +989,12 @@
     ctx.restore();
   }
 
-  function generateMemoryCard() {
+  function renderMemoryCardPreview() {
     const age = currentAge || 20;
     const ver = formatVersion(age);
     const ordLower = formatOrdinal(age);
     const ordUpper = ordLower.toUpperCase();
+    latestMemoryFilename = `nadya-birthday-v${ver}-memory.png`;
 
     const W = 1080;
     const H = 1350;
@@ -936,11 +1006,9 @@
 
     const mono = '"Geist Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace';
 
-    // 1. Deep CRT Black Background
     ctx.fillStyle = '#0a0a0a';
     ctx.fillRect(0, 0, W, H);
 
-    // Subtle phosphor diagonal glow
     const grad = ctx.createLinearGradient(0, 0, W, H);
     grad.addColorStop(0, 'rgba(0, 255, 65, 0.05)');
     grad.addColorStop(0.5, 'rgba(0, 255, 65, 0.015)');
@@ -950,13 +1018,10 @@
 
     const pad = 44;
     const innerW = W - pad * 2;
-
-    // 2. Outer Frame
     ctx.strokeStyle = '#00ff41';
     ctx.lineWidth = 2;
     ctx.strokeRect(pad, pad, innerW, H - pad * 2);
 
-    // 3. Top Header Bar
     const topY = pad + 20;
     const boxX = pad + 24;
     const boxW = innerW - 48;
@@ -974,7 +1039,6 @@
     ctx.fillText('MEMORY_CARD :: SNAPSHOT', boxX + boxW - 20, topY + 27);
     ctx.textAlign = 'left';
 
-    // 4. Status Strip
     const statY = topY + 72;
     ctx.strokeRect(boxX, statY, boxW, 56);
     ctx.fillStyle = '#00ff41';
@@ -993,7 +1057,6 @@
     ctx.fillText(badgeText1, b1X + 14, statY + 28);
     ctx.fillText(badgeText2, b2X + 14, statY + 28);
 
-    // 5. Middle Row: Portrait Card (Left) + Cake & Stats Card (Right)
     const midY = statY + 76;
     const midH = 560;
     const leftW = 420;
@@ -1001,7 +1064,6 @@
     const rightX = boxX + leftW + gap;
     const rightW = boxW - leftW - gap;
 
-    // Portrait Panel
     ctx.strokeRect(boxX, midY, leftW, midH);
     ctx.beginPath();
     ctx.moveTo(boxX, midY + 46);
@@ -1017,41 +1079,14 @@
     ctx.fillText(`SIG: NADYA-${age}`, boxX + leftW - 16, midY + 23);
     ctx.textAlign = 'left';
 
-    // Draw Monochrome Cropped Portrait inside 4:5 frame
     const pPad = 18;
     const imgX = boxX + pPad;
     const imgY = midY + 46 + pPad;
     const imgW = leftW - pPad * 2;
-    const imgH = Math.round(imgW * 5 / 4); // 384 x 480
+    const imgH = Math.round(imgW * 5 / 4);
 
-    ctx.save();
-    ctx.beginPath();
-    ctx.rect(imgX, imgY, imgW, imgH);
-    ctx.clip();
+    drawMonochromePortrait(ctx, portraitImg, imgX, imgY, imgW, imgH);
 
-    if (portraitImg && portraitImg.complete && portraitImg.naturalWidth > 0) {
-      const nw = portraitImg.naturalWidth;
-      const nh = portraitImg.naturalHeight;
-      const targetRatio = imgW / imgH;
-      const srcRatio = nw / nh;
-      let sx = 0, sy = 0, sw = nw, sh = nh;
-      if (srcRatio > targetRatio) {
-        sw = nh * targetRatio;
-        sx = (nw - sw) / 2;
-      } else {
-        sh = nw / targetRatio;
-        sy = 0; // align top like object-position: center top
-      }
-      ctx.filter = 'grayscale(100%) contrast(1.35) brightness(0.95)';
-      ctx.drawImage(portraitImg, sx, sy, sw, sh, imgX, imgY, imgW, imgH);
-      ctx.filter = 'none';
-    } else {
-      ctx.fillStyle = '#111';
-      ctx.fillRect(imgX, imgY, imgW, imgH);
-    }
-    ctx.restore();
-
-    // Portrait Border & 4 Corner HUD Reticles
     ctx.strokeStyle = '#00ff41';
     ctx.lineWidth = 1.5;
     ctx.strokeRect(imgX, imgY, imgW, imgH);
@@ -1059,26 +1094,21 @@
     const rInset = 12;
     const rLen = 28;
     ctx.lineWidth = 3;
-    // TL
     ctx.beginPath();
     ctx.moveTo(imgX + rInset, imgY + rInset + rLen);
     ctx.lineTo(imgX + rInset, imgY + rInset);
     ctx.lineTo(imgX + rInset + rLen, imgY + rInset);
-    // TR
     ctx.moveTo(imgX + imgW - rInset - rLen, imgY + rInset);
     ctx.lineTo(imgX + imgW - rInset, imgY + rInset);
     ctx.lineTo(imgX + imgW - rInset, imgY + rInset + rLen);
-    // BL
     ctx.moveTo(imgX + rInset, imgY + imgH - rInset - rLen);
     ctx.lineTo(imgX + rInset, imgY + imgH - rInset);
     ctx.lineTo(imgX + rInset + rLen, imgY + imgH - rInset);
-    // BR
     ctx.moveTo(imgX + imgW - rInset - rLen, imgY + imgH - rInset);
     ctx.lineTo(imgX + imgW - rInset, imgY + imgH - rInset);
     ctx.lineTo(imgX + imgW - rInset, imgY + imgH - rInset - rLen);
     ctx.stroke();
 
-    // Right Column: Cake Card (Top) + Telemetry Summary (Bottom)
     ctx.lineWidth = 1.5;
     const cakeCardH = 350;
     ctx.strokeRect(rightX, midY, rightW, cakeCardH);
@@ -1111,7 +1141,6 @@
       : `// ${age} birthday candles // mode=CELEBRATION`;
     ctx.fillText(cakeNote, rightX + 16, midY + cakeCardH - 18);
 
-    // Right Bottom Card: Session Telemetry
     const metaCardY = midY + cakeCardH + 20;
     const metaCardH = midH - cakeCardH - 20;
     ctx.strokeStyle = '#00ff41';
@@ -1128,7 +1157,7 @@
 
     const todayStr = new Date().toISOString().slice(0, 10);
     const teleLines = [
-      `LOG> subject: NADYA`,
+      'LOG> subject: NADYA',
       `LOG> new_age: ${age} (${ordUpper})`,
       `LOG> captured: ${todayStr}`,
       `LOG> candles: ${candleState === 'BLOWN' ? 'EXTINGUISHED' : 'IGNITED'}`,
@@ -1140,7 +1169,6 @@
       ctx.fillText(line, rightX + 16, metaCardY + 66 + idx * 24);
     });
 
-    // 6. Full-Width Message Module Card
     const msgY = midY + midH + 22;
     const msgH = 398;
     ctx.strokeStyle = '#00ff41';
@@ -1160,7 +1188,6 @@
     ctx.fillText(`COMMIT: NADYA_${ordUpper}`, boxX + boxW - 20, msgY + 23);
     ctx.textAlign = 'left';
 
-    // Main Birthday Heading
     ctx.fillStyle = '#00ff41';
     ctx.font = `700 32px ${mono}`;
     ctx.fillText(`HAPPY ${ordUpper} BIRTHDAY, NADYA`, boxX + 24, msgY + 86);
@@ -1169,7 +1196,6 @@
     ctx.font = `400 16px ${mono}`;
     ctx.fillText(`HAPPY ${ordUpper} BIRTHDAY, NADYA`, boxX + 24, msgY + 118);
 
-    // Message Lines
     const cardQuotes = [
       `// "Selamat ulang tahun yang ke-${age}, Nadya."`,
       '// "Aku berharap di usia yang baru ini, setiap harimu selalu dipenuhi dengan alasan untuk tersenyum."',
@@ -1199,7 +1225,6 @@
     ctx.font = `400 14px ${mono}`;
     ctx.fillText(`/* commit: nadya_${ordLower} // build: stable // mode: celebration */`, boxX + 24, msgY + msgH - 22);
 
-    // 7. Bottom Credits Bar
     const credY = msgY + msgH + 20;
     ctx.strokeStyle = '#00ff41';
     ctx.lineWidth = 1.5;
@@ -1208,44 +1233,96 @@
     ctx.font = `400 16px ${mono}`;
     ctx.fillText('[CREDITS]: Specially made by your 24/7 tech support — Fahmi.', boxX + 20, credY + 25);
 
-    // 8. CRT Scanline Texture Overlay
     ctx.fillStyle = 'rgba(0, 0, 0, 0.14)';
     for (let y = 0; y < H; y += 4) {
       ctx.fillRect(0, y, W, 1.5);
     }
 
-    const dataUrl = canvas.toDataURL('image/png');
-    const filename = `nadya-birthday-v${ver}-memory.png`;
+    latestMemoryCanvas = canvas;
+    latestMemoryDataUrl = canvas.toDataURL('image/png');
+    memoryCardImg.src = latestMemoryDataUrl;
 
-    memoryPreviewImg.src = dataUrl;
-    btnDownloadMemory.href = dataUrl;
-    btnDownloadMemory.download = filename;
-    memoryModal.classList.remove('hidden');
+    // Update section telemetry readouts
+    memoryInfoFile.textContent = `FILE> ${latestMemoryFilename}`;
+    memoryInfoAge.textContent = `AGE> ${age} (${ordUpper})`;
+    memoryInfoCandles.textContent = `CANDLES> ${candleState}`;
+    memoryInfoWish.textContent = sealedWishText ? `WISH> "${sealedWishText}"` : 'WISH> NOT_SEALED';
+    memoryStatusLine.textContent = 'STATUS> READY_TO_SAVE';
 
-    // Also trigger direct download automatically
-    const tempLink = document.createElement('a');
-    tempLink.href = dataUrl;
-    tempLink.download = filename;
-    document.body.appendChild(tempLink);
-    tempLink.click();
-    document.body.removeChild(tempLink);
+    // Prepare Blob for fast & reliable cross-browser download + mobile Web Share
+    if (canvas.toBlob) {
+      canvas.toBlob((blob) => {
+        if (!blob) return;
+        if (latestMemoryObjectUrl) {
+          URL.revokeObjectURL(latestMemoryObjectUrl);
+        }
+        latestMemoryBlob = blob;
+        latestMemoryObjectUrl = URL.createObjectURL(blob);
+
+        // Reveal native Share/Save button on mobile browsers supporting file share
+        try {
+          const testFile = new File([blob], latestMemoryFilename, { type: 'image/png' });
+          if (navigator.canShare && navigator.canShare({ files: [testFile] })) {
+            btnShareMemory.classList.remove('hidden');
+          }
+        } catch (_) {}
+      }, 'image/png');
+    }
   }
 
-  btnSaveMemory.addEventListener('click', generateMemoryCard);
-  btnSaveMemoryAlt.addEventListener('click', generateMemoryCard);
-  btnCloseModal.addEventListener('click', () => {
-    memoryModal.classList.add('hidden');
-  });
-  memoryModal.addEventListener('click', (e) => {
-    if (e.target === memoryModal) {
-      memoryModal.classList.add('hidden');
+  function triggerMemoryDownload() {
+    if (!latestMemoryCanvas) {
+      renderMemoryCardPreview();
     }
-  });
-  document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && !memoryModal.classList.contains('hidden')) {
-      memoryModal.classList.add('hidden');
+
+    const filename = latestMemoryFilename;
+    const downloadUrl = latestMemoryObjectUrl || latestMemoryDataUrl;
+    if (!downloadUrl) {
+      memoryStatusLine.textContent = 'STATUS> RENDER_ERROR // tap REFRESH_CARD';
+      return;
     }
+
+    try {
+      const link = document.createElement('a');
+      link.href = downloadUrl;
+      link.download = filename;
+      link.rel = 'noopener';
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      memoryStatusLine.textContent = `STATUS> SAVED [${filename}] // jika belum tersimpan di HP, tekan lama gambar`;
+    } catch (_) {
+      window.open(downloadUrl, '_blank', 'noopener');
+      memoryStatusLine.textContent = 'STATUS> OPENED_IN_TAB // tahan gambar untuk simpan';
+    }
+  }
+
+  async function triggerMemoryShare() {
+    if (!latestMemoryBlob) {
+      renderMemoryCardPreview();
+      return;
+    }
+    try {
+      const file = new File([latestMemoryBlob], latestMemoryFilename, { type: 'image/png' });
+      await navigator.share({
+        title: `Nadya's Birthday Memory Card`,
+        text: `Happy ${formatOrdinal(currentAge || 20)} Birthday, Nadya!`,
+        files: [file]
+      });
+      memoryStatusLine.textContent = 'STATUS> SHARED_SUCCESSFULLY';
+    } catch (err) {
+      if (err && err.name !== 'AbortError') {
+        triggerMemoryDownload();
+      }
+    }
+  }
+
+  btnRefreshMemory.addEventListener('click', () => {
+    renderMemoryCardPreview();
+    memoryStatusLine.textContent = 'STATUS> CARD_REFRESHED // READY_TO_SAVE';
   });
+  btnDownloadMemory.addEventListener('click', triggerMemoryDownload);
+  btnShareMemory.addEventListener('click', triggerMemoryShare);
 
   /* ---------------- Screen 3: Web Audio Synth + Realtime Oscilloscope ---------------- */
   function scheduleNextNote() {
@@ -1302,9 +1379,7 @@
         btnAudioToggle.textContent = 'realtime';
         scheduleNextNote();
       }
-    } catch (_) {
-      // Gracefully degrade if Web Audio is unavailable
-    }
+    } catch (_) {}
   }
 
   function stopAudio() {

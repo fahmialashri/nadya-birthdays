@@ -29,6 +29,7 @@ body {
   background-color: var(--bg);
   color: var(--green);
   font-family: var(--font-mono);
+  scroll-behavior: smooth;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
@@ -264,12 +265,6 @@ body.scanlines-off .scanlines::after {
 .btn-subtle:hover {
   color: var(--green);
   text-decoration: underline;
-}
-
-.inline-actions {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
 }
 
 /* Shared Panels */
@@ -1049,6 +1044,94 @@ body.scanlines-off .scanlines::after {
   color: var(--green-70);
 }
 
+/* Dedicated MEMORY_CARD :: ARCHIVE Section */
+.memory-section.highlight-pulse {
+  box-shadow: 0 0 24px rgba(0, 255, 65, 0.45);
+}
+
+.memory-grid {
+  display: grid;
+  gap: 16px;
+  align-items: start;
+}
+
+@media (min-width: 768px) {
+  .memory-grid {
+    grid-template-columns: minmax(260px, 340px) minmax(0, 1fr);
+    gap: 20px;
+  }
+}
+
+.memory-card-frame {
+  border: 1px solid var(--green);
+  background-color: var(--bg);
+  padding: 6px;
+}
+
+.memory-card-img {
+  width: 100%;
+  height: auto;
+  display: block;
+  aspect-ratio: 4 / 5;
+  object-fit: contain;
+  background-color: var(--bg);
+}
+
+.memory-controls-col {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+
+.memory-info-box {
+  border: 1px solid var(--green);
+  background-color: rgba(0, 255, 65, 0.03);
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.memory-info-title {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  color: var(--green);
+  margin-bottom: 4px;
+}
+
+.memory-info-line {
+  font-size: 11px;
+  line-height: 1.5;
+  color: var(--green-80);
+  word-break: break-word;
+}
+
+.memory-action-buttons {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.memory-primary-btn {
+  border-width: 2px;
+  padding: 12px 14px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+}
+
+.memory-hint-lines {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.memory-hint-lines .panel-footer {
+  margin-top: 0;
+}
+
 /* Post Run Logs */
 .logs-body {
   display: flex;
@@ -1076,57 +1159,4 @@ body.scanlines-off .scanlines::after {
   font-size: 10px;
   letter-spacing: -0.05em;
   color: var(--green-80);
-}
-
-/* Memory Card Preview Modal */
-.modal-backdrop {
-  position: fixed;
-  inset: 0;
-  z-index: 80;
-  background-color: rgba(0, 0, 0, 0.86);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 16px;
-}
-
-.modal-box {
-  width: 100%;
-  max-width: 440px;
-  max-height: 92dvh;
-  overflow-y: auto;
-  border: 1px solid var(--green);
-  background-color: var(--bg);
-  box-shadow: 0 0 28px rgba(0, 255, 65, 0.25);
-}
-
-.modal-body {
-  padding: 14px;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
-.memory-preview-wrap {
-  border: 1px solid var(--green);
-  background-color: var(--bg);
-  padding: 6px;
-}
-
-.memory-preview-img {
-  width: 100%;
-  height: auto;
-  display: block;
-}
-
-.modal-actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-}
-
-.modal-download-btn {
-  padding: 7px 12px;
 }
