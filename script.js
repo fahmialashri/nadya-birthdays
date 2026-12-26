@@ -892,109 +892,12 @@
     }
   }
 
-  function drawCardCake(ctx, ox, oy, scale, age, litState) {
-    ctx.save();
-    ctx.translate(ox, oy);
-    ctx.scale(scale, scale);
-    ctx.strokeStyle = '#00ff41';
-    ctx.lineJoin = 'round';
-
-    ctx.lineWidth = 3;
-    ctx.beginPath();
-    ctx.ellipse(210, 235, 160, 18, 0, 0, Math.PI * 2);
-    ctx.stroke();
-
-    ctx.lineWidth = 2;
-    ctx.globalAlpha = 0.85;
-    ctx.beginPath();
-    ctx.ellipse(210, 235, 120, 12, 0, 0, Math.PI * 2);
-    ctx.stroke();
-    ctx.globalAlpha = 1;
-
-    ctx.lineWidth = 2.5;
-    ctx.beginPath();
-    ctx.moveTo(85, 145);
-    ctx.lineTo(335, 145);
-    ctx.lineTo(320, 220);
-    ctx.lineTo(100, 220);
-    ctx.closePath();
-    ctx.stroke();
-
-    ctx.lineWidth = 2;
-    ctx.globalAlpha = 0.8;
-    ctx.beginPath();
-    ctx.moveTo(110, 190);
-    ctx.lineTo(310, 190);
-    ctx.stroke();
-    ctx.globalAlpha = 1;
-
-    ctx.lineWidth = 2.5;
-    ctx.beginPath();
-    ctx.moveTo(125, 95);
-    ctx.lineTo(295, 95);
-    ctx.lineTo(285, 145);
-    ctx.lineTo(135, 145);
-    ctx.closePath();
-    ctx.stroke();
-
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.moveTo(125, 110);
-    ctx.bezierCurveTo(145, 98, 160, 122, 175, 110);
-    ctx.bezierCurveTo(190, 98, 205, 125, 220, 110);
-    ctx.bezierCurveTo(235, 98, 250, 123, 265, 110);
-    ctx.bezierCurveTo(280, 98, 292, 116, 295, 110);
-    ctx.stroke();
-
-    const safeCount = Math.max(1, Math.min(99, age));
-    const useTwo = safeCount > 12;
-    const backCount = useTwo ? Math.ceil(safeCount / 2) : safeCount;
-    const frontCount = useTwo ? Math.floor(safeCount / 2) : 0;
-    const cw = safeCount > 36 ? 1.4 : 2.2;
-
-    function drawRow(n, x0, x1, yTop, yBot) {
-      for (let i = 0; i < n; i++) {
-        const x = n === 1 ? (x0 + x1) / 2 : x0 + (i * (x1 - x0)) / (n - 1);
-        ctx.lineWidth = cw;
-        ctx.beginPath();
-        ctx.moveTo(x, yTop);
-        ctx.lineTo(x, yBot);
-        ctx.stroke();
-
-        ctx.lineWidth = Math.max(1, cw - 0.6);
-        ctx.beginPath();
-        ctx.moveTo(x, yTop - 6);
-        ctx.lineTo(x, yTop);
-        ctx.stroke();
-
-        if (litState === 'LIT') {
-          ctx.fillStyle = 'rgba(0, 255, 65, 0.32)';
-          ctx.beginPath();
-          ctx.moveTo(x, yTop - 19);
-          ctx.bezierCurveTo(x - 4, yTop - 13, x - 2.5, yTop - 7, x, yTop - 4);
-          ctx.bezierCurveTo(x + 2.5, yTop - 7, x + 4, yTop - 13, x, yTop - 19);
-          ctx.fill();
-          ctx.stroke();
-        }
-      }
-    }
-
-    const backSpan = backCount <= 5 ? [175, 245] : [140, 280];
-    drawRow(backCount, backSpan[0], backSpan[1], 55, 95);
-    if (frontCount > 0) {
-      const frontSpan = frontCount <= 5 ? [180, 240] : [148, 272];
-      drawRow(frontCount, frontSpan[0], frontSpan[1], 70, 95);
-    }
-
-    ctx.restore();
-  }
-
   function renderMemoryCardPreview() {
     const age = currentAge || 20;
     const ver = formatVersion(age);
     const ordLower = formatOrdinal(age);
     const ordUpper = ordLower.toUpperCase();
-    latestMemoryFilename = `nadya-birthday-v${ver}-memory.png`;
+    latestMemoryFilename = `nadya-polaroid-v${ver}.png`;
 
     const W = 1080;
     const H = 1350;
@@ -1006,233 +909,169 @@
 
     const mono = '"Geist Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace';
 
-    ctx.fillStyle = '#0a0a0a';
+    // 1. Deep CRT outer backdrop
+    ctx.fillStyle = '#070707';
     ctx.fillRect(0, 0, W, H);
 
-    const grad = ctx.createLinearGradient(0, 0, W, H);
-    grad.addColorStop(0, 'rgba(0, 255, 65, 0.05)');
-    grad.addColorStop(0.5, 'rgba(0, 255, 65, 0.015)');
-    grad.addColorStop(1, 'rgba(0, 255, 65, 0.06)');
-    ctx.fillStyle = grad;
-    ctx.fillRect(0, 0, W, H);
+    // 2. Classic Polaroid Card Body (slightly lifted CRT dark surface + crisp neon border)
+    const cardM = 36;
+    const cardX = cardM;
+    const cardY = cardM;
+    const cardW = W - cardM * 2;
+    const cardH = H - cardM * 2;
 
-    const pad = 44;
-    const innerW = W - pad * 2;
+    ctx.fillStyle = '#0c0e0c';
+    ctx.fillRect(cardX, cardY, cardW, cardH);
+
+    // Subtle diagonal CRT phosphor sheen across the Polaroid frame
+    const sheen = ctx.createLinearGradient(cardX, cardY, cardX + cardW, cardY + cardH);
+    sheen.addColorStop(0, 'rgba(0, 255, 65, 0.055)');
+    sheen.addColorStop(0.45, 'rgba(0, 255, 65, 0.01)');
+    sheen.addColorStop(1, 'rgba(0, 255, 65, 0.065)');
+    ctx.fillStyle = sheen;
+    ctx.fillRect(cardX, cardY, cardW, cardH);
+
+    // Crisp outer Polaroid frame border + subtle inner hairline
     ctx.strokeStyle = '#00ff41';
-    ctx.lineWidth = 2;
-    ctx.strokeRect(pad, pad, innerW, H - pad * 2);
-
-    const topY = pad + 20;
-    const boxX = pad + 24;
-    const boxW = innerW - 48;
-    ctx.lineWidth = 1.5;
-    ctx.strokeRect(boxX, topY, boxW, 54);
-
-    ctx.fillStyle = '#00ff41';
-    ctx.font = `600 20px ${mono}`;
-    ctx.textBaseline = 'middle';
-    ctx.fillText(`>_ NADYA_SYSTEM_UPDATE_V${ver}`, boxX + 20, topY + 27);
-
-    ctx.fillStyle = 'rgba(0, 255, 65, 0.78)';
-    ctx.font = `400 17px ${mono}`;
-    ctx.textAlign = 'right';
-    ctx.fillText('MEMORY_CARD :: SNAPSHOT', boxX + boxW - 20, topY + 27);
-    ctx.textAlign = 'left';
-
-    const statY = topY + 72;
-    ctx.strokeRect(boxX, statY, boxW, 56);
-    ctx.fillStyle = '#00ff41';
-    ctx.font = `600 18px ${mono}`;
-    ctx.fillText('SYSTEM_STATUS_LOGS', boxX + 20, statY + 28);
-
-    const badgeText1 = 'STATUS: ONLINE';
-    const badgeText2 = `VER: ${ver}`;
-    ctx.font = `400 16px ${mono}`;
-    const b2W = ctx.measureText(badgeText2).width + 28;
-    const b1W = ctx.measureText(badgeText1).width + 28;
-    const b2X = boxX + boxW - 18 - b2W;
-    const b1X = b2X - 12 - b1W;
-    ctx.strokeRect(b1X, statY + 11, b1W, 34);
-    ctx.strokeRect(b2X, statY + 11, b2W, 34);
-    ctx.fillText(badgeText1, b1X + 14, statY + 28);
-    ctx.fillText(badgeText2, b2X + 14, statY + 28);
-
-    const midY = statY + 76;
-    const midH = 560;
-    const leftW = 420;
-    const gap = 22;
-    const rightX = boxX + leftW + gap;
-    const rightW = boxW - leftW - gap;
-
-    ctx.strokeRect(boxX, midY, leftW, midH);
-    ctx.beginPath();
-    ctx.moveTo(boxX, midY + 46);
-    ctx.lineTo(boxX + leftW, midY + 46);
-    ctx.stroke();
-
-    ctx.fillStyle = '#00ff41';
-    ctx.font = `600 16px ${mono}`;
-    ctx.fillText('PORTRAIT_CAPTURE', boxX + 16, midY + 23);
-    ctx.fillStyle = 'rgba(0, 255, 65, 0.72)';
-    ctx.font = `400 14px ${mono}`;
-    ctx.textAlign = 'right';
-    ctx.fillText(`SIG: NADYA-${age}`, boxX + leftW - 16, midY + 23);
-    ctx.textAlign = 'left';
-
-    const pPad = 18;
-    const imgX = boxX + pPad;
-    const imgY = midY + 46 + pPad;
-    const imgW = leftW - pPad * 2;
-    const imgH = Math.round(imgW * 5 / 4);
-
-    drawMonochromePortrait(ctx, portraitImg, imgX, imgY, imgW, imgH);
-
-    ctx.strokeStyle = '#00ff41';
-    ctx.lineWidth = 1.5;
-    ctx.strokeRect(imgX, imgY, imgW, imgH);
-
-    const rInset = 12;
-    const rLen = 28;
     ctx.lineWidth = 3;
-    ctx.beginPath();
-    ctx.moveTo(imgX + rInset, imgY + rInset + rLen);
-    ctx.lineTo(imgX + rInset, imgY + rInset);
-    ctx.lineTo(imgX + rInset + rLen, imgY + rInset);
-    ctx.moveTo(imgX + imgW - rInset - rLen, imgY + rInset);
-    ctx.lineTo(imgX + imgW - rInset, imgY + rInset);
-    ctx.lineTo(imgX + imgW - rInset, imgY + rInset + rLen);
-    ctx.moveTo(imgX + rInset, imgY + imgH - rInset - rLen);
-    ctx.lineTo(imgX + rInset, imgY + imgH - rInset);
-    ctx.lineTo(imgX + rInset + rLen, imgY + imgH - rInset);
-    ctx.moveTo(imgX + imgW - rInset - rLen, imgY + imgH - rInset);
-    ctx.lineTo(imgX + imgW - rInset, imgY + imgH - rInset);
-    ctx.lineTo(imgX + imgW - rInset, imgY + imgH - rInset - rLen);
-    ctx.stroke();
+    ctx.strokeRect(cardX, cardY, cardW, cardH);
 
-    ctx.lineWidth = 1.5;
-    const cakeCardH = 350;
-    ctx.strokeRect(rightX, midY, rightW, cakeCardH);
-    ctx.beginPath();
-    ctx.moveTo(rightX, midY + 46);
-    ctx.lineTo(rightX + rightW, midY + 46);
-    ctx.stroke();
+    ctx.strokeStyle = 'rgba(0, 255, 65, 0.25)';
+    ctx.lineWidth = 1;
+    ctx.strokeRect(cardX + 10, cardY + 10, cardW - 20, cardH - 20);
 
-    ctx.fillStyle = '#00ff41';
-    ctx.font = `600 16px ${mono}`;
-    ctx.fillText('FINAL_UI :: CAKE', rightX + 16, midY + 23);
-    ctx.fillStyle = 'rgba(0, 255, 65, 0.72)';
-    ctx.font = `400 14px ${mono}`;
-    ctx.textAlign = 'right';
-    const candleStatusTag = candleState === 'BLOWN'
-      ? `BLOWN=${age}/${age}`
-      : (candleState === 'LIT' ? `LIT=${age}/${age}` : `AGE=${age}`);
-    ctx.fillText(candleStatusTag, rightX + rightW - 16, midY + 23);
-    ctx.textAlign = 'left';
-
-    const cakeScale = 0.98;
-    const cakeOx = rightX + (rightW - 420 * cakeScale) / 2;
-    const cakeOy = midY + 62;
-    drawCardCake(ctx, cakeOx, cakeOy, cakeScale, age, candleState === 'OFF' ? 'LIT' : candleState);
-
-    ctx.fillStyle = 'rgba(0, 255, 65, 0.65)';
-    ctx.font = `400 13px ${mono}`;
-    const cakeNote = candleState === 'BLOWN'
-      ? `// ${age} candles blown // wish_protocol=OK`
-      : `// ${age} birthday candles // mode=CELEBRATION`;
-    ctx.fillText(cakeNote, rightX + 16, midY + cakeCardH - 18);
-
-    const metaCardY = midY + cakeCardH + 20;
-    const metaCardH = midH - cakeCardH - 20;
-    ctx.strokeStyle = '#00ff41';
-    ctx.lineWidth = 1.5;
-    ctx.strokeRect(rightX, metaCardY, rightW, metaCardH);
-    ctx.beginPath();
-    ctx.moveTo(rightX, metaCardY + 42);
-    ctx.lineTo(rightX + rightW, metaCardY + 42);
-    ctx.stroke();
-
-    ctx.fillStyle = '#00ff41';
-    ctx.font = `600 15px ${mono}`;
-    ctx.fillText('SESSION_TELEMETRY', rightX + 16, metaCardY + 21);
+    // 3. Polaroid Top Strip Micro-Metadata
+    const sidePad = 56;
+    const photoX = cardX + sidePad;
+    const photoY = cardY + 72;
+    const photoW = cardW - sidePad * 2; // 896px wide
+    const photoH = 850;                 // classic tall-square Polaroid photo window
 
     const todayStr = new Date().toISOString().slice(0, 10);
-    const teleLines = [
-      'LOG> subject: NADYA',
-      `LOG> new_age: ${age} (${ordUpper})`,
-      `LOG> captured: ${todayStr}`,
-      `LOG> candles: ${candleState === 'BLOWN' ? 'EXTINGUISHED' : 'IGNITED'}`,
-      `LOG> wish: ${sealedWishHash ? `SEALED [${sealedWishHash}]` : 'READY'}`
-    ];
-    ctx.fillStyle = 'rgba(0, 255, 65, 0.82)';
-    ctx.font = `400 14px ${mono}`;
-    teleLines.forEach((line, idx) => {
-      ctx.fillText(line, rightX + 16, metaCardY + 66 + idx * 24);
-    });
-
-    const msgY = midY + midH + 22;
-    const msgH = 398;
-    ctx.strokeStyle = '#00ff41';
-    ctx.lineWidth = 1.5;
-    ctx.strokeRect(boxX, msgY, boxW, msgH);
-    ctx.beginPath();
-    ctx.moveTo(boxX, msgY + 46);
-    ctx.lineTo(boxX + boxW, msgY + 46);
-    ctx.stroke();
-
-    ctx.fillStyle = '#00ff41';
-    ctx.font = `600 16px ${mono}`;
-    ctx.fillText('MESSAGE :: MODULE', boxX + 20, msgY + 23);
     ctx.fillStyle = 'rgba(0, 255, 65, 0.72)';
-    ctx.font = `400 14px ${mono}`;
+    ctx.font = `600 16px ${mono}`;
+    ctx.textBaseline = 'middle';
+    ctx.textAlign = 'left';
+    ctx.fillText(`>_ NADYA_V${ver} // POLAROID`, photoX, cardY + 42);
+
+    ctx.fillStyle = 'rgba(0, 255, 65, 0.58)';
+    ctx.font = `400 15px ${mono}`;
     ctx.textAlign = 'right';
-    ctx.fillText(`COMMIT: NADYA_${ordUpper}`, boxX + boxW - 20, msgY + 23);
+    ctx.fillText(`SIG: NADYA-${age} // ${todayStr}`, photoX + photoW, cardY + 42);
     ctx.textAlign = 'left';
 
+    // 4. Polaroid Photo Window — Nadya Monochrome Portrait
+    drawMonochromePortrait(ctx, portraitImg, photoX, photoY, photoW, photoH);
+
+    // Subtle dark vignette at bottom edge of photo for clean legibility of photo stamp
+    const photoVig = ctx.createLinearGradient(photoX, photoY + photoH - 110, photoX, photoY + photoH);
+    photoVig.addColorStop(0, 'rgba(10, 10, 10, 0)');
+    photoVig.addColorStop(1, 'rgba(10, 10, 10, 0.65)');
+    ctx.fillStyle = photoVig;
+    ctx.fillRect(photoX, photoY + photoH - 110, photoW, 110);
+
+    // Crisp green photo frame border
+    ctx.strokeStyle = '#00ff41';
+    ctx.lineWidth = 2.5;
+    ctx.strokeRect(photoX, photoY, photoW, photoH);
+
+    // 4 Corner HUD Reticles inside Polaroid photo
+    const rIn = 18;
+    const rLen = 38;
+    ctx.strokeStyle = '#00ff41';
+    ctx.lineWidth = 3.5;
+    ctx.beginPath();
+    // TL
+    ctx.moveTo(photoX + rIn, photoY + rIn + rLen);
+    ctx.lineTo(photoX + rIn, photoY + rIn);
+    ctx.lineTo(photoX + rIn + rLen, photoY + rIn);
+    // TR
+    ctx.moveTo(photoX + photoW - rIn - rLen, photoY + rIn);
+    ctx.lineTo(photoX + photoW - rIn, photoY + rIn);
+    ctx.lineTo(photoX + photoW - rIn, photoY + rIn + rLen);
+    // BL
+    ctx.moveTo(photoX + rIn, photoY + photoH - rIn - rLen);
+    ctx.lineTo(photoX + rIn, photoY + photoH - rIn);
+    ctx.lineTo(photoX + rIn + rLen, photoY + photoH - rIn);
+    // BR
+    ctx.moveTo(photoX + photoW - rIn - rLen, photoY + photoH - rIn);
+    ctx.lineTo(photoX + photoW - rIn, photoY + photoH - rIn);
+    ctx.lineTo(photoX + photoW - rIn, photoY + photoH - rIn - rLen);
+    ctx.stroke();
+
+    // Subtle camera timestamp inside bottom-right of photo
+    ctx.fillStyle = 'rgba(0, 255, 65, 0.85)';
+    ctx.font = `500 15px ${mono}`;
+    ctx.textAlign = 'right';
+    const candleStamp = candleState === 'BLOWN' ? `CANDLES=${age}/BLOWN` : `AGE=${age}`;
+    ctx.fillText(`[ ${candleStamp} // CAPTURE_OK ]`, photoX + photoW - 26, photoY + photoH - 28);
+    ctx.textAlign = 'left';
+
+    // 5. Classic Wide Polaroid Bottom Chin (Greeting & Wish)
+    const chinTop = photoY + photoH;
+    const chinBottom = cardY + cardH;
+    const centerX = W / 2;
+
+    // Main Headline: HAPPY {ORDINAL} BIRTHDAY, NADYA
+    ctx.save();
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.shadowColor = 'rgba(0, 255, 65, 0.55)';
+    ctx.shadowBlur = 14;
     ctx.fillStyle = '#00ff41';
-    ctx.font = `700 32px ${mono}`;
-    ctx.fillText(`HAPPY ${ordUpper} BIRTHDAY, NADYA`, boxX + 24, msgY + 86);
+    ctx.font = `700 42px ${mono}`;
+    ctx.fillText(`HAPPY ${ordUpper} BIRTHDAY, NADYA`, centerX, chinTop + 70);
+    ctx.restore();
 
-    ctx.fillStyle = 'rgba(0, 255, 65, 0.78)';
-    ctx.font = `400 16px ${mono}`;
-    ctx.fillText(`HAPPY ${ordUpper} BIRTHDAY, NADYA`, boxX + 24, msgY + 118);
+    // Subtle ASCII divider line
+    ctx.strokeStyle = 'rgba(0, 255, 65, 0.45)';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(photoX + 80, chinTop + 114);
+    ctx.lineTo(photoX + photoW - 80, chinTop + 114);
+    ctx.stroke();
 
-    const cardQuotes = [
+    // Greeting lines underneath headline
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    const captionLines = [
       `// "Selamat ulang tahun yang ke-${age}, Nadya."`,
-      '// "Aku berharap di usia yang baru ini, setiap harimu selalu dipenuhi dengan alasan untuk tersenyum."',
-      '// "Semoga segala urusanmu tahun ini dimudahkan, dan kamu selalu diberikan banyak keberuntungan."',
-      '// "Bahagia selalu ya, Nadya."'
+      '// "Semoga segala urusanmu dimudahkan dan bahagia selalu ya."'
     ];
     if (sealedWishText) {
-      cardQuotes.push(`// WISH> "${sealedWishText}"`);
+      captionLines.push(`// WISH> "${sealedWishText}"`);
     }
 
     ctx.fillStyle = 'rgba(0, 255, 65, 0.88)';
-    ctx.font = `400 17px ${mono}`;
-    let curY = msgY + 158;
-    const maxTextW = boxW - 48;
-    cardQuotes.forEach((quote) => {
-      const wrapped = wrapCanvasText(ctx, quote, maxTextW);
-      wrapped.forEach((wLine) => {
-        if (curY < msgY + msgH - 42) {
-          ctx.fillText(wLine, boxX + 24, curY);
-          curY += 26;
+    ctx.font = `400 21px ${mono}`;
+    let curY = chinTop + 156;
+    const maxCaptionW = photoW - 40;
+    captionLines.forEach((rawLine, idx) => {
+      if (idx === 2) {
+        ctx.fillStyle = '#00ff41';
+        ctx.font = `500 19px ${mono}`;
+      }
+      const wrapped = wrapCanvasText(ctx, rawLine, maxCaptionW);
+      wrapped.forEach((wl) => {
+        if (curY < chinBottom - 68) {
+          ctx.fillText(wl, centerX, curY);
+          curY += 32;
         }
       });
-      curY += 4;
+      curY += 6;
     });
 
-    ctx.fillStyle = 'rgba(0, 255, 65, 0.6)';
-    ctx.font = `400 14px ${mono}`;
-    ctx.fillText(`/* commit: nadya_${ordLower} // build: stable // mode: celebration */`, boxX + 24, msgY + msgH - 22);
+    // Bottom Polaroid footer metadata
+    ctx.fillStyle = 'rgba(0, 255, 65, 0.55)';
+    ctx.font = `400 15px ${mono}`;
+    ctx.textAlign = 'left';
+    ctx.fillText(`/* commit: nadya_${ordLower} // mode: celebration */`, photoX, chinBottom - 36);
 
-    const credY = msgY + msgH + 20;
-    ctx.strokeStyle = '#00ff41';
-    ctx.lineWidth = 1.5;
-    ctx.strokeRect(boxX, credY, boxW, 50);
-    ctx.fillStyle = 'rgba(0, 255, 65, 0.82)';
-    ctx.font = `400 16px ${mono}`;
-    ctx.fillText('[CREDITS]: Specially made by your 24/7 tech support — Fahmi.', boxX + 20, credY + 25);
+    ctx.textAlign = 'right';
+    ctx.fillText('made by Fahmi.', photoX + photoW, chinBottom - 36);
+    ctx.textAlign = 'left';
 
+    // 6. Subtle CRT Scanlines Overlay across full Polaroid
     ctx.fillStyle = 'rgba(0, 0, 0, 0.14)';
     for (let y = 0; y < H; y += 4) {
       ctx.fillRect(0, y, W, 1.5);
@@ -1259,7 +1098,6 @@
         latestMemoryBlob = blob;
         latestMemoryObjectUrl = URL.createObjectURL(blob);
 
-        // Reveal native Share/Save button on mobile browsers supporting file share
         try {
           const testFile = new File([blob], latestMemoryFilename, { type: 'image/png' });
           if (navigator.canShare && navigator.canShare({ files: [testFile] })) {
