@@ -1,4 +1,4 @@
-/* Nadya's Birthday Terminal — Interactive Logic, Dynamic Age, Synth Audio & Animations */
+/* Nadya's Birthday Terminal — Interactive Logic, Blow Candles, Make a Wish & Memory Card PNG Export */
 
 (() => {
   'use strict';
@@ -43,6 +43,7 @@
   }
 
   // DOM References
+  const celebrationCanvas = document.getElementById('celebration-canvas');
   const headerVersionTitle = document.getElementById('header-version-title');
   const btnScanlines = document.getElementById('btn-scanlines');
   const scanlinesLabel = document.getElementById('scanlines-label');
@@ -62,13 +63,15 @@
   const decryptBarEl = document.getElementById('decrypt-bar');
   const decryptAsciiEl = document.getElementById('decrypt-ascii');
   const decryptCompleteEl = document.getElementById('decrypt-complete-msg');
-  const decryptSpinner = document.getElementById('decrypt-spinner');
+  const decryptAsciiSpinner = document.getElementById('decrypt-ascii-spinner');
 
   const crtLineOverlay = document.getElementById('crt-line-overlay');
   const screenDashboard = document.getElementById('screen-dashboard');
 
   const statusVerLabel = document.getElementById('status-ver-label');
   const btnEditAge = document.getElementById('btn-edit-age');
+  const btnSaveMemory = document.getElementById('btn-save-memory');
+  const btnSaveMemoryAlt = document.getElementById('btn-save-memory-alt');
   const inlineAgeEditor = document.getElementById('inline-age-editor');
   const inputAgeInline = document.getElementById('input-age-inline');
   const btnApplyAge = document.getElementById('btn-apply-age');
@@ -93,6 +96,16 @@
   const btnIgniteCake = document.getElementById('btn-ignite-cake');
   const cakeCandlesGroup = document.getElementById('cake-candles-group');
   const cakeFlamesGroup = document.getElementById('cake-flames-group');
+  const cakeSmokeGroup = document.getElementById('cake-smoke-group');
+  const cakeBlowBar = document.getElementById('cake-blow-bar');
+  const btnBlowCandles = document.getElementById('btn-blow-candles');
+  const btnMicBlow = document.getElementById('btn-mic-blow');
+  const wishBox = document.getElementById('wish-box');
+  const btnRelightCake = document.getElementById('btn-relight-cake');
+  const wishInputGroup = document.getElementById('wish-input-group');
+  const inputWish = document.getElementById('input-wish');
+  const btnLockWish = document.getElementById('btn-lock-wish');
+  const wishSealedMsg = document.getElementById('wish-sealed-msg');
   const cakeFooterText = document.getElementById('cake-footer-text');
 
   const waveformCanvas = document.getElementById('waveform-canvas');
@@ -102,16 +115,32 @@
   const btnToggleLogs = document.getElementById('btn-toggle-logs');
   const logsBody = document.getElementById('logs-body');
   const logNewAge = document.getElementById('log-new-age');
+  const logWishEntry = document.getElementById('log-wish-entry');
+
+  const memoryModal = document.getElementById('memory-modal');
+  const memoryPreviewImg = document.getElementById('memory-preview-img');
+  const btnDownloadMemory = document.getElementById('btn-download-memory');
+  const btnCloseModal = document.getElementById('btn-close-modal');
 
   // State
   let currentAge = null;
   let activePatchId = '01';
   let scanlinesEnabled = true;
   let messageTimer = null;
-  let candlesLit = false;
+  let candleState = 'OFF'; // 'OFF' | 'LIT' | 'BLOWN'
   let flameNodes = [];
+  let candleCoords = [];
   let flameRaf = null;
   let logsExpanded = true;
+  let sealedWishText = '';
+  let sealedWishHash = '';
+
+  // Mic Blow State
+  let micStream = null;
+  let micCtx = null;
+  let micAnalyser = null;
+  let micRaf = null;
+  let micListening = false;
 
   // Audio Synth State (Web Audio API Happy Birthday Chiptune + AnalyserNode FFT=2048)
   let audioCtx = null;
@@ -141,15 +170,44 @@
   function updateBootPreviewLabels(age) {
     if (age !== null) {
       const ver = formatVersion(age);
-      headerVersionTitle.textContent = `NADYA_SYSTEM_UPDATE_V${ver}`;
+      headerVersionTitle.textContent = `>_ NADYA_SYSTEM_UPDATE_V${ver}`;
       btnRunLabel.textContent = `[ RUN NADYA.v${ver} ? ]`;
       bootPortLabel.textContent = `PORT: ${age}`;
       document.title = `Nadya's ${formatOrdinal(age)} Birthday Terminal`;
     } else {
-      headerVersionTitle.textContent = 'NADYA_SYSTEM_UPDATE_V?.?';
+      headerVersionTitle.textContent = '>_ NADYA_SYSTEM_UPDATE_V?.?';
       btnRunLabel.textContent = '[ RUN NADYA.v?.? ? ]';
       bootPortLabel.textContent = 'PORT: ??';
       document.title = "Nadya's Birthday Terminal";
+    }
+  }
+
+  function syncCakeUI() {
+    if (currentAge === null) return;
+    cakeAgeLabel.textContent = `AGE=${currentAge}`;
+
+    if (candleState === 'OFF') {
+      btnIgniteCake.disabled = false;
+      btnIgniteCake.textContent = `IGNITE_${currentAge}`;
+      cakeBlowBar.classList.add('hidden');
+      wishBox.classList.add('hidden');
+      cakeFooterText.textContent = `// tap IGNITE_${currentAge} // candles=OFF`;
+      flameNodes.forEach((f) => { f.el.style.display = 'none'; });
+    } else if (candleState === 'LIT') {
+      btnIgniteCake.disabled = true;
+      btnIgniteCake.textContent = `LIT=${currentAge}/${currentAge}`;
+      cakeBlowBar.classList.remove('hidden');
+      wishBox.classList.add('hidden');
+      cakeFooterText.textContent = `// tap BLOW_CANDLES atau tiup mic // candles=ON`;
+      flameNodes.forEach((f) => { f.el.style.display = 'inline'; });
+      if (!flameRaf) flameRaf = requestAnimationFrame(animateFlames);
+    } else if (candleState === 'BLOWN') {
+      btnIgniteCake.disabled = true;
+      btnIgniteCake.textContent = `BLOWN=${currentAge}/${currentAge}`;
+      cakeBlowBar.classList.add('hidden');
+      wishBox.classList.remove('hidden');
+      cakeFooterText.textContent = `// candles=EXTINGUISHED // make_a_wish=ACTIVE`;
+      flameNodes.forEach((f) => { f.el.style.display = 'none'; });
     }
   }
 
@@ -160,7 +218,7 @@
     const ordUpper = ordLower.toUpperCase();
 
     document.title = `Nadya's ${ordLower} Birthday Terminal`;
-    headerVersionTitle.textContent = `NADYA_SYSTEM_UPDATE_V${ver}`;
+    headerVersionTitle.textContent = `>_ NADYA_SYSTEM_UPDATE_V${ver}`;
     statusVerLabel.textContent = `VER: ${ver}`;
     portraitSig.textContent = `SIG: NADYA-${age}`;
 
@@ -169,23 +227,10 @@
     birthdaySubheading.textContent = headingText;
     messageCommit.textContent = `/* commit: nadya_${ordLower} // build: stable // mode: celebration */`;
 
-    cakeAgeLabel.textContent = `AGE=${age}`;
     logNewAge.textContent = `LOG> new_age: ${age}`;
 
-    // Rebuild candles dynamically for Nadya's entered age
     buildCandles(age);
-    if (candlesLit) {
-      btnIgniteCake.disabled = true;
-      btnIgniteCake.textContent = `LIT=${age}/${age}`;
-      cakeFooterText.textContent = `// tap IGNITE_${age} // candles=ON`;
-      flameNodes.forEach((f) => {
-        f.el.style.display = 'inline';
-      });
-    } else {
-      btnIgniteCake.disabled = false;
-      btnIgniteCake.textContent = `IGNITE_${age}`;
-      cakeFooterText.textContent = `// tap IGNITE_${age} // candles=OFF`;
-    }
+    syncCakeUI();
 
     if (retypeMessage) {
       activatePatch(activePatchId);
@@ -216,7 +261,6 @@
   }
 
   inputAge.addEventListener('input', () => {
-    // Limit to 2 digits max
     const cleaned = inputAge.value.replace(/\D/g, '').slice(0, 2);
     if (inputAge.value !== cleaned) {
       inputAge.value = cleaned;
@@ -255,10 +299,14 @@
 
     const totalDuration = 2700;
     const startTime = performance.now();
+    const spinFrames = ['|', '/', '-', '\\'];
+    let spinIdx = 0;
 
     hexDumpEl.textContent = generateHexBlock(18);
     const hexInterval = setInterval(() => {
       hexDumpEl.textContent = generateHexBlock(18);
+      spinIdx = (spinIdx + 1) % spinFrames.length;
+      decryptAsciiSpinner.textContent = spinFrames[spinIdx];
     }, 85);
 
     function step(now) {
@@ -276,7 +324,7 @@
         requestAnimationFrame(step);
       } else {
         clearInterval(hexInterval);
-        decryptSpinner.classList.remove('spin');
+        decryptAsciiSpinner.textContent = '*';
         decryptCompleteEl.classList.remove('hidden');
 
         setTimeout(() => {
@@ -429,12 +477,14 @@
     });
   });
 
-  /* ---------------- Screen 3: Dynamic N-Candle Cake SVG ---------------- */
+  /* ---------------- Screen 3: Dynamic N-Candle Cake, Blow & Make a Wish ---------------- */
   function buildCandles(count) {
     const svgNS = 'http://www.w3.org/2000/svg';
     cakeCandlesGroup.innerHTML = '';
     cakeFlamesGroup.innerHTML = '';
+    cakeSmokeGroup.innerHTML = '';
     flameNodes = [];
+    candleCoords = [];
 
     const safeCount = Math.max(1, Math.min(99, count));
     const useTwoRows = safeCount > 12;
@@ -486,15 +536,15 @@
         flame.style.transformBox = 'fill-box';
         flame.style.display = 'none';
         cakeFlamesGroup.appendChild(flame);
-        flameNodes.push({ el: flame, phase: Math.random() * Math.PI * 2, speed: 5 + Math.random() * 5 });
+
+        flameNodes.push({ el: flame, phase: Math.random() * Math.PI * 2, speed: 5 + Math.random() * 5, x, yTop });
+        candleCoords.push({ x, yTop, yBottom });
       }
     }
 
-    // Back row sits cleanly across top tier (x = 140..280)
     const backSpan = backCount <= 5 ? [175, 245] : [140, 280];
     addRow(backCount, backSpan[0], backSpan[1], 55, 95, 'rgba(0,255,65,0.28)', 1);
 
-    // Front row staggered slightly inside (x = 148..272)
     if (frontCount > 0) {
       const frontSpan = frontCount <= 5 ? [180, 240] : [148, 272];
       addRow(frontCount, frontSpan[0], frontSpan[1], 70, 95, 'rgba(0,255,65,0.22)', 0.95);
@@ -502,6 +552,10 @@
   }
 
   function animateFlames(ts) {
+    if (candleState !== 'LIT') {
+      flameRaf = null;
+      return;
+    }
     const t = ts * 0.001;
     for (let i = 0; i < flameNodes.length; i++) {
       const f = flameNodes[i];
@@ -514,19 +568,682 @@
     flameRaf = requestAnimationFrame(animateFlames);
   }
 
-  btnIgniteCake.addEventListener('click', () => {
-    if (candlesLit || currentAge === null) return;
-    candlesLit = true;
-    btnIgniteCake.disabled = true;
-    btnIgniteCake.textContent = `LIT=${currentAge}/${currentAge}`;
-    cakeFooterText.textContent = `// tap IGNITE_${currentAge} // candles=ON`;
+  function spawnSmokeWisp(x, yTop) {
+    const svgNS = 'http://www.w3.org/2000/svg';
+    const wisp = document.createElementNS(svgNS, 'path');
+    const drift = (Math.random() - 0.5) * 14;
+    wisp.setAttribute(
+      'd',
+      `M ${x} ${yTop - 6} Q ${x + drift * 0.5} ${yTop - 16}, ${x + drift} ${yTop - 26}`
+    );
+    wisp.setAttribute('stroke', 'rgba(0,255,65,0.65)');
+    wisp.setAttribute('stroke-width', '1.4');
+    wisp.setAttribute('fill', 'none');
+    wisp.setAttribute('class', 'smoke-wisp');
+    cakeSmokeGroup.appendChild(wisp);
+    setTimeout(() => {
+      if (wisp.parentNode) wisp.parentNode.removeChild(wisp);
+    }, 1650);
+  }
 
-    flameNodes.forEach((f) => {
-      f.el.style.display = 'inline';
+  function triggerBlowCandles() {
+    if (candleState !== 'LIT' || currentAge === null) return;
+    stopMicListening();
+
+    btnBlowCandles.disabled = true;
+    btnBlowCandles.textContent = 'BLOWING...';
+
+    // Extinguish flames sequentially left-to-right with rising green smoke
+    const sorted = [...flameNodes].sort((a, b) => a.x - b.x);
+    const totalSpread = 520;
+    const stepMs = sorted.length > 1 ? totalSpread / (sorted.length - 1) : 0;
+
+    sorted.forEach((f, idx) => {
+      setTimeout(() => {
+        f.el.style.display = 'none';
+        spawnSmokeWisp(f.x, f.yTop);
+      }, Math.round(idx * stepMs));
     });
 
-    if (!flameRaf) {
-      flameRaf = requestAnimationFrame(animateFlames);
+    setTimeout(() => {
+      candleState = 'BLOWN';
+      btnBlowCandles.disabled = false;
+      btnBlowCandles.textContent = 'BLOW_CANDLES';
+      syncCakeUI();
+      triggerMatrixCelebration();
+      if (!sealedWishText) {
+        inputWish.focus();
+      }
+    }, totalSpread + 120);
+  }
+
+  function stopMicListening() {
+    micListening = false;
+    if (micRaf) {
+      cancelAnimationFrame(micRaf);
+      micRaf = null;
+    }
+    if (micStream) {
+      micStream.getTracks().forEach((tr) => tr.stop());
+      micStream = null;
+    }
+    if (micCtx) {
+      try { micCtx.close(); } catch (_) {}
+      micCtx = null;
+    }
+    micAnalyser = null;
+    btnMicBlow.textContent = '[MIC_BLOW: OFF]';
+  }
+
+  async function toggleMicBlow() {
+    if (micListening) {
+      stopMicListening();
+      return;
+    }
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      btnMicBlow.textContent = '[MIC_UNAVAILABLE]';
+      return;
+    }
+    try {
+      btnMicBlow.textContent = '[MIC_INIT...]';
+      micStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const AC = window.AudioContext || window.webkitAudioContext;
+      micCtx = new AC();
+      const source = micCtx.createMediaStreamSource(micStream);
+      micAnalyser = micCtx.createAnalyser();
+      micAnalyser.fftSize = 512;
+      source.connect(micAnalyser);
+
+      const buf = new Uint8Array(micAnalyser.frequencyBinCount);
+      micListening = true;
+      btnMicBlow.textContent = '[MIC_BLOW: LISTENING]';
+
+      let loudFrames = 0;
+      function listenLoop() {
+        if (!micListening || candleState !== 'LIT') {
+          stopMicListening();
+          return;
+        }
+        micAnalyser.getByteFrequencyData(buf);
+        let sum = 0;
+        for (let i = 0; i < buf.length; i++) sum += buf[i];
+        const avg = sum / buf.length;
+        if (avg > 42) {
+          loudFrames += 1;
+          if (loudFrames >= 5) {
+            triggerBlowCandles();
+            return;
+          }
+        } else {
+          loudFrames = Math.max(0, loudFrames - 1);
+        }
+        micRaf = requestAnimationFrame(listenLoop);
+      }
+      micRaf = requestAnimationFrame(listenLoop);
+    } catch (_) {
+      stopMicListening();
+      btnMicBlow.textContent = '[MIC_DENIED // TAP BLOW]';
+    }
+  }
+
+  btnIgniteCake.addEventListener('click', () => {
+    if (candleState !== 'OFF' || currentAge === null) return;
+    candleState = 'LIT';
+    syncCakeUI();
+  });
+
+  btnBlowCandles.addEventListener('click', triggerBlowCandles);
+  btnMicBlow.addEventListener('click', toggleMicBlow);
+
+  btnRelightCake.addEventListener('click', () => {
+    if (currentAge === null) return;
+    candleState = 'LIT';
+    syncCakeUI();
+  });
+
+  function lockWish() {
+    const raw = inputWish.value.trim();
+    if (!raw) {
+      inputWish.focus();
+      return;
+    }
+    sealedWishText = raw;
+    const hexChars = '0123456789ABCDEF';
+    let hash = '0x';
+    for (let i = 0; i < 8; i++) hash += hexChars[Math.floor(Math.random() * 16)];
+    sealedWishHash = hash;
+
+    wishInputGroup.classList.add('hidden');
+    wishSealedMsg.classList.remove('hidden');
+    wishSealedMsg.textContent = `WISH_SEALED :: "${sealedWishText}" // HASH=${sealedWishHash} // SENT_TO_UNIVERSE`;
+
+    logWishEntry.textContent = `LOG> wish_sealed: "${sealedWishText}" (${sealedWishHash})`;
+    logWishEntry.classList.remove('hidden');
+    triggerMatrixCelebration();
+  }
+
+  btnLockWish.addEventListener('click', lockWish);
+  inputWish.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      lockWish();
+    }
+  });
+
+  /* ---------------- Matrix ASCII Celebration Rain ---------------- */
+  let celebrationRaf = null;
+  function triggerMatrixCelebration() {
+    if (!celebrationCanvas) return;
+    const ctx = celebrationCanvas.getContext('2d');
+    if (!ctx) return;
+
+    if (celebrationRaf) {
+      cancelAnimationFrame(celebrationRaf);
+      celebrationRaf = null;
+    }
+
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+    celebrationCanvas.width = Math.round(vw * dpr);
+    celebrationCanvas.height = Math.round(vh * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    celebrationCanvas.classList.remove('hidden');
+
+    const glyphs = '01*+#:.=<>NADYA';
+    const particles = [];
+    const count = Math.min(90, Math.max(45, Math.floor(vw / 14)));
+    for (let i = 0; i < count; i++) {
+      particles.push({
+        x: Math.random() * vw,
+        y: -20 - Math.random() * vh * 0.6,
+        vy: 140 + Math.random() * 220,
+        vx: (Math.random() - 0.5) * 40,
+        char: glyphs[Math.floor(Math.random() * glyphs.length)],
+        size: 11 + Math.floor(Math.random() * 7),
+        alpha: 0.6 + Math.random() * 0.4
+      });
+    }
+
+    const duration = 2400;
+    const start = performance.now();
+    let last = start;
+
+    function frame(now) {
+      const dt = Math.min(0.05, (now - last) / 1000);
+      last = now;
+      const elapsed = now - start;
+      const fadeOut = elapsed > 1600 ? Math.max(0, 1 - (elapsed - 1600) / 800) : 1;
+
+      ctx.clearRect(0, 0, vw, vh);
+      for (let i = 0; i < particles.length; i++) {
+        const p = particles[i];
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        if (Math.random() < 0.08) {
+          p.char = glyphs[Math.floor(Math.random() * glyphs.length)];
+        }
+        ctx.font = `600 ${p.size}px ui-monospace, SFMono-Regular, Menlo, monospace`;
+        ctx.fillStyle = `rgba(0, 255, 65, ${(p.alpha * fadeOut).toFixed(3)})`;
+        ctx.fillText(p.char, p.x, p.y);
+      }
+
+      if (elapsed < duration) {
+        celebrationRaf = requestAnimationFrame(frame);
+      } else {
+        ctx.clearRect(0, 0, vw, vh);
+        celebrationCanvas.classList.add('hidden');
+        celebrationRaf = null;
+      }
+    }
+
+    celebrationRaf = requestAnimationFrame(frame);
+  }
+
+  /* ---------------- Themed Memory Card PNG Export (1080x1350, Zero Icons) ---------------- */
+  function wrapCanvasText(ctx, text, maxWidth) {
+    const words = text.split(' ');
+    const lines = [];
+    let line = '';
+    for (let i = 0; i < words.length; i++) {
+      const test = line ? `${line} ${words[i]}` : words[i];
+      if (ctx.measureText(test).width > maxWidth && line) {
+        lines.push(line);
+        line = words[i];
+      } else {
+        line = test;
+      }
+    }
+    if (line) lines.push(line);
+    return lines;
+  }
+
+  function drawCardCake(ctx, ox, oy, scale, age, litState) {
+    ctx.save();
+    ctx.translate(ox, oy);
+    ctx.scale(scale, scale);
+    ctx.strokeStyle = '#00ff41';
+    ctx.lineJoin = 'round';
+
+    // Plate ellipses
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.ellipse(210, 235, 160, 18, 0, 0, Math.PI * 2);
+    ctx.stroke();
+
+    ctx.lineWidth = 2;
+    ctx.globalAlpha = 0.85;
+    ctx.beginPath();
+    ctx.ellipse(210, 235, 120, 12, 0, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.globalAlpha = 1;
+
+    // Bottom tier
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.moveTo(85, 145);
+    ctx.lineTo(335, 145);
+    ctx.lineTo(320, 220);
+    ctx.lineTo(100, 220);
+    ctx.closePath();
+    ctx.stroke();
+
+    ctx.lineWidth = 2;
+    ctx.globalAlpha = 0.8;
+    ctx.beginPath();
+    ctx.moveTo(110, 190);
+    ctx.lineTo(310, 190);
+    ctx.stroke();
+    ctx.globalAlpha = 1;
+
+    // Top tier
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.moveTo(125, 95);
+    ctx.lineTo(295, 95);
+    ctx.lineTo(285, 145);
+    ctx.lineTo(135, 145);
+    ctx.closePath();
+    ctx.stroke();
+
+    // Frosting wave
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(125, 110);
+    ctx.bezierCurveTo(145, 98, 160, 122, 175, 110);
+    ctx.bezierCurveTo(190, 98, 205, 125, 220, 110);
+    ctx.bezierCurveTo(235, 98, 250, 123, 265, 110);
+    ctx.bezierCurveTo(280, 98, 292, 116, 295, 110);
+    ctx.stroke();
+
+    // Candles
+    const safeCount = Math.max(1, Math.min(99, age));
+    const useTwo = safeCount > 12;
+    const backCount = useTwo ? Math.ceil(safeCount / 2) : safeCount;
+    const frontCount = useTwo ? Math.floor(safeCount / 2) : 0;
+    const cw = safeCount > 36 ? 1.4 : 2.2;
+
+    function drawRow(n, x0, x1, yTop, yBot) {
+      for (let i = 0; i < n; i++) {
+        const x = n === 1 ? (x0 + x1) / 2 : x0 + (i * (x1 - x0)) / (n - 1);
+        ctx.lineWidth = cw;
+        ctx.beginPath();
+        ctx.moveTo(x, yTop);
+        ctx.lineTo(x, yBot);
+        ctx.stroke();
+
+        ctx.lineWidth = Math.max(1, cw - 0.6);
+        ctx.beginPath();
+        ctx.moveTo(x, yTop - 6);
+        ctx.lineTo(x, yTop);
+        ctx.stroke();
+
+        if (litState === 'LIT') {
+          ctx.fillStyle = 'rgba(0, 255, 65, 0.32)';
+          ctx.beginPath();
+          ctx.moveTo(x, yTop - 19);
+          ctx.bezierCurveTo(x - 4, yTop - 13, x - 2.5, yTop - 7, x, yTop - 4);
+          ctx.bezierCurveTo(x + 2.5, yTop - 7, x + 4, yTop - 13, x, yTop - 19);
+          ctx.fill();
+          ctx.stroke();
+        }
+      }
+    }
+
+    const backSpan = backCount <= 5 ? [175, 245] : [140, 280];
+    drawRow(backCount, backSpan[0], backSpan[1], 55, 95);
+    if (frontCount > 0) {
+      const frontSpan = frontCount <= 5 ? [180, 240] : [148, 272];
+      drawRow(frontCount, frontSpan[0], frontSpan[1], 70, 95);
+    }
+
+    ctx.restore();
+  }
+
+  function generateMemoryCard() {
+    const age = currentAge || 20;
+    const ver = formatVersion(age);
+    const ordLower = formatOrdinal(age);
+    const ordUpper = ordLower.toUpperCase();
+
+    const W = 1080;
+    const H = 1350;
+    const canvas = document.createElement('canvas');
+    canvas.width = W;
+    canvas.height = H;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
+    const mono = '"Geist Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace';
+
+    // 1. Deep CRT Black Background
+    ctx.fillStyle = '#0a0a0a';
+    ctx.fillRect(0, 0, W, H);
+
+    // Subtle phosphor diagonal glow
+    const grad = ctx.createLinearGradient(0, 0, W, H);
+    grad.addColorStop(0, 'rgba(0, 255, 65, 0.05)');
+    grad.addColorStop(0.5, 'rgba(0, 255, 65, 0.015)');
+    grad.addColorStop(1, 'rgba(0, 255, 65, 0.06)');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, W, H);
+
+    const pad = 44;
+    const innerW = W - pad * 2;
+
+    // 2. Outer Frame
+    ctx.strokeStyle = '#00ff41';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(pad, pad, innerW, H - pad * 2);
+
+    // 3. Top Header Bar
+    const topY = pad + 20;
+    const boxX = pad + 24;
+    const boxW = innerW - 48;
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(boxX, topY, boxW, 54);
+
+    ctx.fillStyle = '#00ff41';
+    ctx.font = `600 20px ${mono}`;
+    ctx.textBaseline = 'middle';
+    ctx.fillText(`>_ NADYA_SYSTEM_UPDATE_V${ver}`, boxX + 20, topY + 27);
+
+    ctx.fillStyle = 'rgba(0, 255, 65, 0.78)';
+    ctx.font = `400 17px ${mono}`;
+    ctx.textAlign = 'right';
+    ctx.fillText('MEMORY_CARD :: SNAPSHOT', boxX + boxW - 20, topY + 27);
+    ctx.textAlign = 'left';
+
+    // 4. Status Strip
+    const statY = topY + 72;
+    ctx.strokeRect(boxX, statY, boxW, 56);
+    ctx.fillStyle = '#00ff41';
+    ctx.font = `600 18px ${mono}`;
+    ctx.fillText('SYSTEM_STATUS_LOGS', boxX + 20, statY + 28);
+
+    const badgeText1 = 'STATUS: ONLINE';
+    const badgeText2 = `VER: ${ver}`;
+    ctx.font = `400 16px ${mono}`;
+    const b2W = ctx.measureText(badgeText2).width + 28;
+    const b1W = ctx.measureText(badgeText1).width + 28;
+    const b2X = boxX + boxW - 18 - b2W;
+    const b1X = b2X - 12 - b1W;
+    ctx.strokeRect(b1X, statY + 11, b1W, 34);
+    ctx.strokeRect(b2X, statY + 11, b2W, 34);
+    ctx.fillText(badgeText1, b1X + 14, statY + 28);
+    ctx.fillText(badgeText2, b2X + 14, statY + 28);
+
+    // 5. Middle Row: Portrait Card (Left) + Cake & Stats Card (Right)
+    const midY = statY + 76;
+    const midH = 560;
+    const leftW = 420;
+    const gap = 22;
+    const rightX = boxX + leftW + gap;
+    const rightW = boxW - leftW - gap;
+
+    // Portrait Panel
+    ctx.strokeRect(boxX, midY, leftW, midH);
+    ctx.beginPath();
+    ctx.moveTo(boxX, midY + 46);
+    ctx.lineTo(boxX + leftW, midY + 46);
+    ctx.stroke();
+
+    ctx.fillStyle = '#00ff41';
+    ctx.font = `600 16px ${mono}`;
+    ctx.fillText('PORTRAIT_CAPTURE', boxX + 16, midY + 23);
+    ctx.fillStyle = 'rgba(0, 255, 65, 0.72)';
+    ctx.font = `400 14px ${mono}`;
+    ctx.textAlign = 'right';
+    ctx.fillText(`SIG: NADYA-${age}`, boxX + leftW - 16, midY + 23);
+    ctx.textAlign = 'left';
+
+    // Draw Monochrome Cropped Portrait inside 4:5 frame
+    const pPad = 18;
+    const imgX = boxX + pPad;
+    const imgY = midY + 46 + pPad;
+    const imgW = leftW - pPad * 2;
+    const imgH = Math.round(imgW * 5 / 4); // 384 x 480
+
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(imgX, imgY, imgW, imgH);
+    ctx.clip();
+
+    if (portraitImg && portraitImg.complete && portraitImg.naturalWidth > 0) {
+      const nw = portraitImg.naturalWidth;
+      const nh = portraitImg.naturalHeight;
+      const targetRatio = imgW / imgH;
+      const srcRatio = nw / nh;
+      let sx = 0, sy = 0, sw = nw, sh = nh;
+      if (srcRatio > targetRatio) {
+        sw = nh * targetRatio;
+        sx = (nw - sw) / 2;
+      } else {
+        sh = nw / targetRatio;
+        sy = 0; // align top like object-position: center top
+      }
+      ctx.filter = 'grayscale(100%) contrast(1.35) brightness(0.95)';
+      ctx.drawImage(portraitImg, sx, sy, sw, sh, imgX, imgY, imgW, imgH);
+      ctx.filter = 'none';
+    } else {
+      ctx.fillStyle = '#111';
+      ctx.fillRect(imgX, imgY, imgW, imgH);
+    }
+    ctx.restore();
+
+    // Portrait Border & 4 Corner HUD Reticles
+    ctx.strokeStyle = '#00ff41';
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(imgX, imgY, imgW, imgH);
+
+    const rInset = 12;
+    const rLen = 28;
+    ctx.lineWidth = 3;
+    // TL
+    ctx.beginPath();
+    ctx.moveTo(imgX + rInset, imgY + rInset + rLen);
+    ctx.lineTo(imgX + rInset, imgY + rInset);
+    ctx.lineTo(imgX + rInset + rLen, imgY + rInset);
+    // TR
+    ctx.moveTo(imgX + imgW - rInset - rLen, imgY + rInset);
+    ctx.lineTo(imgX + imgW - rInset, imgY + rInset);
+    ctx.lineTo(imgX + imgW - rInset, imgY + rInset + rLen);
+    // BL
+    ctx.moveTo(imgX + rInset, imgY + imgH - rInset - rLen);
+    ctx.lineTo(imgX + rInset, imgY + imgH - rInset);
+    ctx.lineTo(imgX + rInset + rLen, imgY + imgH - rInset);
+    // BR
+    ctx.moveTo(imgX + imgW - rInset - rLen, imgY + imgH - rInset);
+    ctx.lineTo(imgX + imgW - rInset, imgY + imgH - rInset);
+    ctx.lineTo(imgX + imgW - rInset, imgY + imgH - rInset - rLen);
+    ctx.stroke();
+
+    // Right Column: Cake Card (Top) + Telemetry Summary (Bottom)
+    ctx.lineWidth = 1.5;
+    const cakeCardH = 350;
+    ctx.strokeRect(rightX, midY, rightW, cakeCardH);
+    ctx.beginPath();
+    ctx.moveTo(rightX, midY + 46);
+    ctx.lineTo(rightX + rightW, midY + 46);
+    ctx.stroke();
+
+    ctx.fillStyle = '#00ff41';
+    ctx.font = `600 16px ${mono}`;
+    ctx.fillText('FINAL_UI :: CAKE', rightX + 16, midY + 23);
+    ctx.fillStyle = 'rgba(0, 255, 65, 0.72)';
+    ctx.font = `400 14px ${mono}`;
+    ctx.textAlign = 'right';
+    const candleStatusTag = candleState === 'BLOWN'
+      ? `BLOWN=${age}/${age}`
+      : (candleState === 'LIT' ? `LIT=${age}/${age}` : `AGE=${age}`);
+    ctx.fillText(candleStatusTag, rightX + rightW - 16, midY + 23);
+    ctx.textAlign = 'left';
+
+    const cakeScale = 0.98;
+    const cakeOx = rightX + (rightW - 420 * cakeScale) / 2;
+    const cakeOy = midY + 62;
+    drawCardCake(ctx, cakeOx, cakeOy, cakeScale, age, candleState === 'OFF' ? 'LIT' : candleState);
+
+    ctx.fillStyle = 'rgba(0, 255, 65, 0.65)';
+    ctx.font = `400 13px ${mono}`;
+    const cakeNote = candleState === 'BLOWN'
+      ? `// ${age} candles blown // wish_protocol=OK`
+      : `// ${age} birthday candles // mode=CELEBRATION`;
+    ctx.fillText(cakeNote, rightX + 16, midY + cakeCardH - 18);
+
+    // Right Bottom Card: Session Telemetry
+    const metaCardY = midY + cakeCardH + 20;
+    const metaCardH = midH - cakeCardH - 20;
+    ctx.strokeStyle = '#00ff41';
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(rightX, metaCardY, rightW, metaCardH);
+    ctx.beginPath();
+    ctx.moveTo(rightX, metaCardY + 42);
+    ctx.lineTo(rightX + rightW, metaCardY + 42);
+    ctx.stroke();
+
+    ctx.fillStyle = '#00ff41';
+    ctx.font = `600 15px ${mono}`;
+    ctx.fillText('SESSION_TELEMETRY', rightX + 16, metaCardY + 21);
+
+    const todayStr = new Date().toISOString().slice(0, 10);
+    const teleLines = [
+      `LOG> subject: NADYA`,
+      `LOG> new_age: ${age} (${ordUpper})`,
+      `LOG> captured: ${todayStr}`,
+      `LOG> candles: ${candleState === 'BLOWN' ? 'EXTINGUISHED' : 'IGNITED'}`,
+      `LOG> wish: ${sealedWishHash ? `SEALED [${sealedWishHash}]` : 'READY'}`
+    ];
+    ctx.fillStyle = 'rgba(0, 255, 65, 0.82)';
+    ctx.font = `400 14px ${mono}`;
+    teleLines.forEach((line, idx) => {
+      ctx.fillText(line, rightX + 16, metaCardY + 66 + idx * 24);
+    });
+
+    // 6. Full-Width Message Module Card
+    const msgY = midY + midH + 22;
+    const msgH = 398;
+    ctx.strokeStyle = '#00ff41';
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(boxX, msgY, boxW, msgH);
+    ctx.beginPath();
+    ctx.moveTo(boxX, msgY + 46);
+    ctx.lineTo(boxX + boxW, msgY + 46);
+    ctx.stroke();
+
+    ctx.fillStyle = '#00ff41';
+    ctx.font = `600 16px ${mono}`;
+    ctx.fillText('MESSAGE :: MODULE', boxX + 20, msgY + 23);
+    ctx.fillStyle = 'rgba(0, 255, 65, 0.72)';
+    ctx.font = `400 14px ${mono}`;
+    ctx.textAlign = 'right';
+    ctx.fillText(`COMMIT: NADYA_${ordUpper}`, boxX + boxW - 20, msgY + 23);
+    ctx.textAlign = 'left';
+
+    // Main Birthday Heading
+    ctx.fillStyle = '#00ff41';
+    ctx.font = `700 32px ${mono}`;
+    ctx.fillText(`HAPPY ${ordUpper} BIRTHDAY, NADYA`, boxX + 24, msgY + 86);
+
+    ctx.fillStyle = 'rgba(0, 255, 65, 0.78)';
+    ctx.font = `400 16px ${mono}`;
+    ctx.fillText(`HAPPY ${ordUpper} BIRTHDAY, NADYA`, boxX + 24, msgY + 118);
+
+    // Message Lines
+    const cardQuotes = [
+      `// "Selamat ulang tahun yang ke-${age}, Nadya."`,
+      '// "Aku berharap di usia yang baru ini, setiap harimu selalu dipenuhi dengan alasan untuk tersenyum."',
+      '// "Semoga segala urusanmu tahun ini dimudahkan, dan kamu selalu diberikan banyak keberuntungan."',
+      '// "Bahagia selalu ya, Nadya."'
+    ];
+    if (sealedWishText) {
+      cardQuotes.push(`// WISH> "${sealedWishText}"`);
+    }
+
+    ctx.fillStyle = 'rgba(0, 255, 65, 0.88)';
+    ctx.font = `400 17px ${mono}`;
+    let curY = msgY + 158;
+    const maxTextW = boxW - 48;
+    cardQuotes.forEach((quote) => {
+      const wrapped = wrapCanvasText(ctx, quote, maxTextW);
+      wrapped.forEach((wLine) => {
+        if (curY < msgY + msgH - 42) {
+          ctx.fillText(wLine, boxX + 24, curY);
+          curY += 26;
+        }
+      });
+      curY += 4;
+    });
+
+    ctx.fillStyle = 'rgba(0, 255, 65, 0.6)';
+    ctx.font = `400 14px ${mono}`;
+    ctx.fillText(`/* commit: nadya_${ordLower} // build: stable // mode: celebration */`, boxX + 24, msgY + msgH - 22);
+
+    // 7. Bottom Credits Bar
+    const credY = msgY + msgH + 20;
+    ctx.strokeStyle = '#00ff41';
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(boxX, credY, boxW, 50);
+    ctx.fillStyle = 'rgba(0, 255, 65, 0.82)';
+    ctx.font = `400 16px ${mono}`;
+    ctx.fillText('[CREDITS]: Specially made by your 24/7 tech support — Fahmi.', boxX + 20, credY + 25);
+
+    // 8. CRT Scanline Texture Overlay
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.14)';
+    for (let y = 0; y < H; y += 4) {
+      ctx.fillRect(0, y, W, 1.5);
+    }
+
+    const dataUrl = canvas.toDataURL('image/png');
+    const filename = `nadya-birthday-v${ver}-memory.png`;
+
+    memoryPreviewImg.src = dataUrl;
+    btnDownloadMemory.href = dataUrl;
+    btnDownloadMemory.download = filename;
+    memoryModal.classList.remove('hidden');
+
+    // Also trigger direct download automatically
+    const tempLink = document.createElement('a');
+    tempLink.href = dataUrl;
+    tempLink.download = filename;
+    document.body.appendChild(tempLink);
+    tempLink.click();
+    document.body.removeChild(tempLink);
+  }
+
+  btnSaveMemory.addEventListener('click', generateMemoryCard);
+  btnSaveMemoryAlt.addEventListener('click', generateMemoryCard);
+  btnCloseModal.addEventListener('click', () => {
+    memoryModal.classList.add('hidden');
+  });
+  memoryModal.addEventListener('click', (e) => {
+    if (e.target === memoryModal) {
+      memoryModal.classList.add('hidden');
+    }
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && !memoryModal.classList.contains('hidden')) {
+      memoryModal.classList.add('hidden');
     }
   });
 
