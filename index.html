@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Nadya's Birthday Terminal</title>
+  <meta name="description" content="A retro terminal-style birthday greeting for Nadya." />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%230a0a0a' stroke='%2300ff41' stroke-width='2'/%3E%3Cpath d='M8 22l6-6-6-6M16 22h8' stroke='%2300ff41' stroke-width='2.5' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <main class="shell" id="app-shell">
+    <div class="container">
+      <!-- Top Persistent Header Bar -->
+      <header class="top-bar">
+        <div class="top-bar-left">
+          <svg class="icon icon-md" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 19h8" />
+            <path d="m4 17 6-6-6-6" />
+          </svg>
+          <span class="top-bar-title" id="header-version-title">NADYA_SYSTEM_UPDATE_V?.?</span>
+        </div>
+        <button type="button" id="btn-scanlines" class="top-bar-right scanline-toggle" aria-pressed="true" title="Toggle CRT scanlines">
+          <svg class="icon icon-md" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M3 7V5a2 2 0 0 1 2-2h2" />
+            <path d="M17 3h2a2 2 0 0 1 2 2v2" />
+            <path d="M21 17v2a2 2 0 0 1-2 2h-2" />
+            <path d="M7 21H5a2 2 0 0 1-2-2v-2" />
+            <path d="M7 12h10" />
+          </svg>
+          <span id="scanlines-label">SCANLINES: ON</span>
+        </button>
+      </header>
+
+      <!-- SCREEN 1: Authorization / Age Input / Boot Prompt -->
+      <section id="screen-boot" class="screen-panel scanlines" aria-label="Terminal authorization">
+        <div class="card-header">
+          <div class="card-header-left">
+            <svg class="icon icon-md" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 19h8" />
+              <path d="m4 17 6-6-6-6" />
+            </svg>
+            <span class="card-title">TERMINAL_SESSION</span>
+          </div>
+          <span class="meta-text">AUTH_REQ</span>
+        </div>
+
+        <div class="boot-status-box">
+          <div class="boot-typing-line">
+            <span id="boot-typewriter"></span><span class="cursor-block" aria-hidden="true">&nbsp;</span>
+          </div>
+          <div class="sub-comment">// awaiting user authorization &amp; age_param...</div>
+        </div>
+
+        <!-- Dynamic Age Input Box for Nadya -->
+        <div class="age-input-box" id="age-input-box">
+          <div class="age-input-header">
+            <label for="input-age" class="age-prompt-label">&gt; INPUT_BIRTHDAY_AGE</label>
+            <span class="meta-text">RANGE: 1–99</span>
+          </div>
+          <div class="age-input-row">
+            <span class="age-prefix" aria-hidden="true">AGE_VAL =</span>
+            <input
+              type="number"
+              id="input-age"
+              class="age-input-field"
+              inputmode="numeric"
+              min="1"
+              max="99"
+              placeholder="??"
+              autocomplete="off"
+              aria-describedby="age-input-hint age-input-error"
+            />
+            <span class="age-suffix">YEARS_OLD</span>
+          </div>
+          <div id="age-input-hint" class="sub-comment">// ketik angka ulang tahunmu sendiri ya, Nadya :)</div>
+          <div id="age-input-error" class="age-error hidden" role="alert">ERR&gt; AGE_PARAM_REQUIRED // ketik angka ulang tahunmu dulu (1–99)</div>
+        </div>
+
+        <button type="button" id="btn-run-system" class="btn-interactive btn-run-primary">
+          <div class="btn-run-label" id="btn-run-label">[ RUN NADYA.v?.? ? ]</div>
+          <div class="btn-run-sub">// click_to_execute // audio_boot_if_available</div>
+        </button>
+
+        <div class="boot-footer-meta">
+          <span>SECURE_CHANNEL: ESTABLISHED</span>
+          <span id="boot-port-label">PORT: ??</span>
+        </div>
+      </section>
+
+      <!-- SCREEN 2: Decryption / Data Stream Transition -->
+      <section id="screen-decrypt" class="screen-panel scanlines hidden" aria-label="Data stream decryption">
+        <div class="card-header">
+          <div class="card-header-left">
+            <svg class="icon icon-md" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 19h8" />
+              <path d="m4 17 6-6-6-6" />
+            </svg>
+            <span class="card-title">DATA_STREAM :: ACTIVE</span>
+          </div>
+          <span class="meta-text" id="decrypt-stream-tag">RX/TX: LIVE</span>
+        </div>
+
+        <div class="hex-stream-wrap">
+          <pre id="hex-dump" class="hex-dump" aria-hidden="true"></pre>
+          <div class="frag-badge frag-badge-1">FRAG::0xA1</div>
+          <div class="frag-badge frag-badge-2">FRAG::0xC9</div>
+        </div>
+
+        <div class="decrypt-progress-box">
+          <div class="decrypt-progress-header">
+            <div class="decrypt-progress-left">
+              <svg id="decrypt-spinner" class="icon icon-md spin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M21 12a9 9 0 1 1-6.219-8.56" />
+              </svg>
+              <span id="decrypt-status-text">DECRYPTING_DATA...</span>
+            </div>
+            <span id="decrypt-percent" class="decrypt-percent">0%</span>
+          </div>
+
+          <div class="progress-track">
+            <div id="decrypt-bar" class="progress-fill" style="width: 0%"></div>
+          </div>
+
+          <div id="decrypt-ascii" class="decrypt-ascii">[░░░░░░░░░░] // checksum: RUN // entropy: HIGH</div>
+          <div id="decrypt-complete-msg" class="decrypt-complete-msg hidden">DECRYPT_COMPLETE :: UNLOCKING_RENDER_PIPELINE...</div>
+        </div>
+      </section>
+
+      <!-- CRT Collapse Line Overlay -->
+      <div id="crt-line-overlay" class="crt-line-overlay hidden" aria-hidden="true">
+        <div class="crt-line-beam"></div>
+      </div>
+
+      <!-- SCREEN 3: Main Dashboard -->
+      <section id="screen-dashboard" class="dashboard-section scanlines hidden" aria-label="Birthday terminal dashboard">
+        <div class="dashboard-stack">
+          <!-- System Status Banner -->
+          <div class="panel status-banner">
+            <div class="status-banner-top">
+              <div class="card-header-left">
+                <svg class="icon icon-md" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2" />
+                </svg>
+                <span class="card-title">SYSTEM_STATUS_LOGS</span>
+              </div>
+              <div class="status-badges">
+                <span class="status-badge">
+                  <svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z" />
+                    <path d="m9 12 2 2 4-4" />
+                  </svg>
+                  STATUS: ONLINE
+                </span>
+                <span class="status-badge">
+                  <svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z" />
+                    <path d="m9 12 2 2 4-4" />
+                  </svg>
+                  <span id="status-ver-label">VER: 2.0</span>
+                </span>
+                <button type="button" id="btn-edit-age" class="btn-interactive btn-chip" title="Ubah angka ulang tahun">EDIT_AGE</button>
+              </div>
+            </div>
+
+            <!-- Inline Age Editor (hidden unless EDIT_AGE clicked) -->
+            <div id="inline-age-editor" class="inline-age-editor hidden">
+              <label for="input-age-inline" class="meta-text">&gt; SET_NEW_AGE (1–99):</label>
+              <input type="number" id="input-age-inline" class="inline-age-input" inputmode="numeric" min="1" max="99" />
+              <button type="button" id="btn-apply-age" class="btn-interactive btn-chip">APPLY</button>
+              <button type="button" id="btn-cancel-age" class="btn-subtle">[CANCEL]</button>
+            </div>
+
+            <div class="status-sublines">
+              <p class="sub-line-1">// UI_MODE: DASHBOARD_GRID // INTERACTION: ENABLED</p>
+              <p class="sub-line-2">// Tap glowing elements to interact</p>
+            </div>
+          </div>
+
+          <!-- 3-Column Main Grid -->
+          <div class="dashboard-grid">
+            <!-- Left Column: PORTRAIT_CAPTURE -->
+            <article class="panel col-portrait">
+              <div class="panel-header">
+                <span class="panel-title">PORTRAIT_CAPTURE</span>
+                <div class="panel-controls">
+                  <span class="meta-text" id="portrait-sig">SIG: NADYA-??</span>
+                  <button type="button" id="btn-scan-reveal" class="btn-interactive btn-chip">SCAN_REVEAL</button>
+                </div>
+              </div>
+
+              <div class="panel-body">
+                <div class="portrait-frame" id="portrait-frame">
+                  <img
+                    id="portrait-img"
+                    src="./nadya.jpg"
+                    alt="Nadya portrait"
+                    class="portrait-img state-locked"
+                  />
+                  <div id="portrait-scan-beam" class="portrait-scan-beam hidden" aria-hidden="true"></div>
+                  <span class="reticle reticle-tl" aria-hidden="true"></span>
+                  <span class="reticle reticle-tr" aria-hidden="true"></span>
+                  <span class="reticle reticle-bl" aria-hidden="true"></span>
+                  <span class="reticle reticle-br" aria-hidden="true"></span>
+                  <input type="file" id="portrait-file-input" accept="image/*" class="sr-only" aria-label="Ganti foto portrait" />
+                </div>
+                <div class="panel-footer-row">
+                  <span id="portrait-footer-text" class="panel-footer">// tap SCAN_REVEAL // scan_state=LOCKED</span>
+                  <button type="button" id="btn-swap-photo" class="btn-subtle" title="Ganti foto dengan file lokalmu">[UPLOAD]</button>
+                </div>
+              </div>
+            </article>
+
+            <!-- Center Column: MESSAGE :: MODULE -->
+            <article class="panel col-message">
+              <div class="panel-header">
+                <div class="panel-title-group">
+                  <span class="panel-title">MESSAGE :: MODULE</span>
+                  <span id="patch-indicator" class="meta-text">PATCH=01</span>
+                </div>
+                <div class="panel-controls" role="tablist" aria-label="Birthday message patches">
+                  <button type="button" class="btn-interactive btn-chip patch-btn active" data-patch="01" role="tab" aria-selected="true">PATCH_01</button>
+                  <button type="button" class="btn-interactive btn-chip patch-btn" data-patch="02" role="tab" aria-selected="false">PATCH_02</button>
+                  <button type="button" class="btn-interactive btn-chip patch-btn" data-patch="03" role="tab" aria-selected="false">PATCH_03</button>
+                </div>
+              </div>
+
+              <div class="panel-body message-body">
+                <h1 class="birthday-heading" id="birthday-heading">HAPPY BIRTHDAY, NADYA</h1>
+                <p class="birthday-subheading" id="birthday-subheading">HAPPY BIRTHDAY, NADYA</p>
+
+                <pre id="message-output" class="message-pre" aria-live="polite"></pre>
+
+                <div class="panel-footer message-commit" id="message-commit">/* commit: nadya_birthday // build: stable // mode: celebration */</div>
+              </div>
+            </article>
+
+            <!-- Right Column: CAKE + AUDIO WAVEFORM -->
+            <div class="col-right-stack">
+              <!-- Top Card: FINAL_UI :: CAKE -->
+              <article class="panel">
+                <div class="panel-header">
+                  <span class="panel-title">FINAL_UI :: CAKE</span>
+                  <div class="panel-controls">
+                    <span class="meta-text" id="cake-age-label">AGE=??</span>
+                    <button type="button" id="btn-ignite-cake" class="btn-interactive btn-chip">IGNITE</button>
+                  </div>
+                </div>
+
+                <div class="panel-body">
+                  <div class="cake-stage">
+                    <svg id="cake-svg" class="cake-svg" viewBox="0 0 420 260" fill="none" role="img" aria-label="Cake lineart">
+                      <!-- Plate -->
+                      <ellipse cx="210" cy="235" rx="160" ry="18" stroke="#00ff41" stroke-width="3" />
+                      <ellipse cx="210" cy="235" rx="120" ry="12" stroke="#00ff41" stroke-width="2" opacity="0.9" />
+                      <!-- Bottom tier -->
+                      <path d="M 85 145 L 335 145 L 320 220 L 100 220 Z" stroke="#00ff41" stroke-width="2.5" stroke-linejoin="round" />
+                      <path d="M 110 190 L 310 190" stroke="#00ff41" stroke-width="2" opacity="0.8" />
+                      <!-- Top tier -->
+                      <path d="M 125 95 L 295 95 L 285 145 L 135 145 Z" stroke="#00ff41" stroke-width="2.5" stroke-linejoin="round" />
+                      <!-- Frosting wave -->
+                      <path d="M 125 110 C 145 98, 160 122, 175 110 C 190 98, 205 125, 220 110 C 235 98, 250 123, 265 110 C 280 98, 292 116, 295 110" stroke="#00ff41" stroke-width="2" fill="none" />
+                      <!-- Dynamic candles & flames populated via script.js based on Nadya's entered age -->
+                      <g id="cake-candles-group"></g>
+                      <g id="cake-flames-group"></g>
+                    </svg>
+                  </div>
+                  <div id="cake-footer-text" class="panel-footer">// tap IGNITE // candles=OFF</div>
+                </div>
+              </article>
+
+              <!-- Bottom Card: AUDIO_WAVEFORM -->
+              <article class="panel">
+                <div class="panel-header">
+                  <div class="card-header-left">
+                    <svg class="icon icon-md" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="M2 10v3" />
+                      <path d="M6 6v11" />
+                      <path d="M10 3v18" />
+                      <path d="M14 8v7" />
+                      <path d="M18 5v13" />
+                      <path d="M22 10v3" />
+                    </svg>
+                    <span class="panel-title">AUDIO_WAVEFORM</span>
+                  </div>
+                  <button type="button" id="btn-audio-toggle" class="btn-subtle" title="Toggle birthday synth audio">realtime</button>
+                </div>
+
+                <div class="panel-body">
+                  <canvas id="waveform-canvas" class="waveform-canvas" width="320" height="80" aria-label="Realtime audio waveform"></canvas>
+                  <div class="waveform-meta">
+                    <span>FFT=2048</span>
+                    <span>SMOOTH=0.8</span>
+                    <span id="audio-sync-status">SYNC=ACTIVE</span>
+                  </div>
+                </div>
+              </article>
+            </div>
+          </div>
+
+          <!-- Full-Width Bottom Card: POST_RUN_LOGS -->
+          <article class="panel logs-panel">
+            <div class="panel-header">
+              <span class="panel-title">POST_RUN_LOGS</span>
+              <button type="button" id="btn-toggle-logs" class="btn-interactive btn-chip" aria-expanded="true">COLLAPSE_LOGS</button>
+            </div>
+
+            <div id="logs-body" class="panel-body logs-body">
+              <p class="log-line">LOG&gt; memory_dump: SUCCESS</p>
+              <p class="log-line">LOG&gt; star_luminosity: MAX_BRIGHTNESS</p>
+              <p class="log-line" id="log-new-age">LOG&gt; new_age: ??</p>
+              <p class="log-line">LOG&gt; reminder: "take breaks, drink water, keep shining"</p>
+              <p class="log-line">LOG&gt; ending: "Happy birthday, Nadya. You’re the main character in your own bright story."</p>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <!-- Bottom Persistent Credits Bar -->
+      <footer class="credits-bar">
+        [CREDITS]: Specially made by your 24/7 tech support — Fahmi.
+      </footer>
+    </div>
+  </main>
+
+  <script src="./script.js"></script>
+</body>
+</html>
